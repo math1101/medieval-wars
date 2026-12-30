@@ -12,7 +12,7 @@
       background: #0d0f18; color: #f4efe6; display: flex; flex-direction: column;
       user-select: none; -webkit-user-select: none;
     }
-    canvas { display: block; image-rendering: pixelated; image-rendering: crisp-edges; touch-action: none; }
+    canvas { display: block; image-rendering: auto; touch-action: none; }
     .mono { font-family: ui-monospace, "SF Mono", "Courier New", Consolas, monospace; }
     .hidden { display: none !important; }
     .btn {
@@ -543,7 +543,7 @@
   };
 
   // =========================================================================
-  // 3. EXTERNAL IMAGE ASSET LOADER (assets/units & assets/terrain)
+  // 3. EXTERNAL IMAGE ASSET LOADER (48x48 / 128x128 HYBRID SUPPORT)
   // =========================================================================
   function pxRect(c, x, y, w, h, color) {
     c.fillStyle = color;
@@ -597,6 +597,25 @@
     if (!t.capturable) return terrainImages.get(t.key);
     const ownerSuffix = tile.owner === TEAM.RED ? 'red' : (tile.owner === TEAM.BLUE ? 'blue' : 'neutral');
     return terrainImages.get(`${t.key}_${ownerSuffix}`);
+  }
+
+  /**
+   * キャラ画像描画ヘルパー
+   * 128x128 等の高解像度素材はスムージングを有効化して滑らかに縮小描画し、
+   * 48x48 等の従来ドット絵は補間オフのままくっきり描画する。
+   */
+  function drawUnitImage(targetCtx, spr, dx, dy, dw, dh) {
+    if (!spr) return;
+    const isHiRes = spr.naturalWidth >= 128 || spr.naturalHeight >= 128;
+    const prevSmooth = targetCtx.imageSmoothingEnabled;
+    if (isHiRes) {
+      targetCtx.imageSmoothingEnabled = true;
+      targetCtx.imageSmoothingQuality = 'high';
+    } else {
+      targetCtx.imageSmoothingEnabled = false;
+    }
+    targetCtx.drawImage(spr, dx, dy, dw, dh);
+    targetCtx.imageSmoothingEnabled = prevSmooth;
   }
 
   // =========================================================================
@@ -928,10 +947,10 @@
           el('chipUnitTitle').innerHTML = uTitle; el('railUnitTitle').innerHTML = uTitle;
           el('chipUnitSub').textContent = uSub; el('railUnitSub').textContent = uSub;
           const spr = getUnitSprite(u.type, u.team);
-          unitPrevCtx.imageSmoothingEnabled = false; unitPrevCtx.clearRect(0, 0, 48, 48);
-          if (spr) unitPrevCtx.drawImage(spr, 0, 0, 48, 48);
-          railUnitPrevCtx.imageSmoothingEnabled = false; railUnitPrevCtx.clearRect(0, 0, 36, 36);
-          if (spr) railUnitPrevCtx.drawImage(spr, 0, 0, 36, 36);
+          unitPrevCtx.clearRect(0, 0, 48, 48);
+          drawUnitImage(unitPrevCtx, spr, 0, 0, 48, 48);
+          railUnitPrevCtx.clearRect(0, 0, 36, 36);
+          drawUnitImage(railUnitPrevCtx, spr, 0, 0, 36, 36);
         }
       }
 
@@ -1387,9 +1406,8 @@
           const btn = document.createElement('button'); btn.type = 'button'; btn.disabled = !canAfford; btn.className = 'btn btn-dark factory-item';
           const mc = document.createElement('canvas'); mc.width = 56; mc.height = 56;
           mc.style.cssText = 'width:48px;height:48px;border-radius:6px;background:#0d101b;border:1px solid #7c6442;flex-shrink:0;';
-          const mctx = mc.getContext('2d'); mctx.imageSmoothingEnabled = false;
-          const spr = getUnitSprite(typeId, TEAM.RED);
-          if (spr) mctx.drawImage(spr, 0, 0, 56, 56);
+          const mctx = mc.getContext('2d');
+          drawUnitImage(mctx, getUnitSprite(typeId, TEAM.RED), 0, 0, 56, 56);
           const info = document.createElement('div'); info.style.cssText = 'flex:1;min-width:0;';
           info.innerHTML = `<div style="display:flex;justify-content:space-between;font-weight:900;font-size:13px;"><span>${def.name}</span><span class="mono" style="color:${canAfford ? '#fcd34d' : '#f87171'};">${def.cost.toLocaleString()}G</span></div>
             <div class="mono" style="font-size:11px;color:#d6cfc2;margin-top:2px;">移動${def.move} / 射程${def.minRange === def.maxRange ? def.minRange : def.minRange + '-' + def.maxRange}</div>
@@ -1527,8 +1545,7 @@
           const bob = u.acted ? 0 : Math.floor(Math.sin(animTime * 4 + u.id) * 1.5);
           ctx.strokeStyle = u.acted ? pal.ring : '#fcd34d'; ctx.lineWidth = u.acted ? 2.5 : 2; ctx.fillStyle = pal.bg;
           ctx.beginPath(); ctx.ellipse(u.drawX + TILE_SIZE / 2, u.drawY + 58, 25, 8, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-          const spr = getUnitSprite(u.type, u.team);
-          if (spr) ctx.drawImage(spr, Math.floor(u.drawX + 4), Math.floor(u.drawY + 4 + bob), 64, 64);
+          drawUnitImage(ctx, getUnitSprite(u.type, u.team), Math.floor(u.drawX + 4), Math.floor(u.drawY + 4 + bob), 64, 64);
           if (u.acted) {
             pxRect(ctx, u.drawX + 4, u.drawY + 4, 20, 20, '#0f172a'); pxRect(ctx, u.drawX + 6, u.drawY + 6, 16, 16, pal.dark);
             ctx.fillStyle = '#fcd34d'; ctx.font = 'bold 13px monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('✓', u.drawX + 14, u.drawY + 14.5);

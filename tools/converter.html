@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <title>Saintess 48x48 PNG Converter</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #111827; color: #f3f4f6; padding: 20px; }
+    .row { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; margin: 12px 0; }
+    .box { background: #1f2937; border: 1px solid #374151; border-radius: 8px; padding: 12px; }
+    canvas { image-rendering: pixelated; background: repeating-conic-gradient(#374151 0% 25%, #1f2937 0% 50%) 50% / 16px 16px; border: 1px solid #6b7280; }
+    button { padding: 8px 14px; border-radius: 6px; border: 1px solid #d4af37; background: #92400e; color: #fffbeb; font-weight: 700; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <h1>AIドット絵 → 48×48 PNG 変換</h1>
+  <div class="row">
+    <input type="file" id="fileInput" accept="image/*" />
+    <label>格子分割数: <input type="number" id="gridSize" value="32" min="16" max="96" style="width:64px;" /></label>
+    <label>背景しきい値: <input type="number" id="bgTol" value="36" min="5" max="120" style="width:64px;" /></label>
+    <label><input type="checkbox" id="flipX" /> 左右反転（蒼穹用など）</label>
+    <button id="downloadBtn" disabled>SAINTESS_red.png を保存</button>
+  </div>
+  <div class="row">
+    <div class="box"><div>復元格子プレビュー</div><canvas id="gridCanvas" width="240" height="240"></canvas></div>
+    <div class="box"><div>出力 48×48（表示192×192）</div><canvas id="outCanvas" width="48" height="48" style="width:192px;height:192px;"></canvas></div>
+  </div>
+<script>
+(() => {
+  const fileInput = document.getElementById('fileInput');
+  const gridSizeEl = document.getElementById('gridSize');
+  const bgTolEl = document.getElementById('bgTol');
+  const flipXEl = document.getElementById('flipX');
+  const dlBtn = document.getElementById('downloadBtn');
+  const gridCv = document.getElementById('gridCanvas');
+  const outCv = document.getElementById('outCanvas');
+  let srcImg = null;
+
+  function colorDist(a, b) {
+    return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+  }
+
+  function convert() {
+    if (!srcImg) return;
+    const n = Math.max(8, Math.min(128, parseInt(gridSizeEl.value, 10) || 32));
+    const tol = Math.max(1, parseInt(bgTolEl.value, 10) || 36);
+    const work = document.createElement('canvas');
+    work.width = n; work.height = n;
+    const wctx = work.getContext('2d');
+    wctx.imageSmoothingEnabled = false;
+    wctx.drawImage(srcImg, 0, 0, n, n);
+
+    const imgData = wctx.getImageData(0, 0, n, n);
+    const d = imgData.data;
+    const bg = [d[0], d[1], d[2]];
+    const visited = new Uint8Array(n * n);
+    const q = [];
+
+    const isBg = (idx) => colorDist([d[idx], d[idx + 1], d[idx + 2]], bg) <= tol;
+    for (let x = 0; x < n; x++) {
+      for (const y of [0, n - 1]) {
+        const i = y * n + x;
+        if (isBg(i * 4)) { visited[i] = 1; q.push([x, y]); }
+      }
+    }
+    for (let y = 0; y < n; y++) {
+      for (const x of [0, n - 1]) {
+        const i = y * n + x;
+        if (!visited[i] && isBg(i * 4)) { visited[i] = 1; q.push([x, y]); }
+      }
+    }
+    while (q.length) {
+      const [x, y] = q.shift();
+      for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+        const nx = x + dx, ny = y + dy;
+        if (nx < 0 || nx >= n || ny < 0 || ny >= n) continue;
+        const ni = ny * n + nx;
+        if (visited[ni]) continue;
+        if (isBg(ni * 4)) { visited[ni] = 1; q.push([nx, ny]); }
+      }
+    }
+    for (let i = 0; i < n * n; i++) {
+      if (visited[i]) d[i * 4 + 3] = 0;
+    }
+    wctx.putImageData(imgData, 0, 0);
+
+    const octx = outCv.getContext('2d');
+    octx.imageSmoothingEnabled = false;
+    octx.clearRect(0, 0, 48, 48);
+    octx.save();
+    if (flipXEl.checked) { octx.translate(48, 0); octx.scale(-1, 1); }
+    const scale = Math.min(48 / n, 48 / n);
+    const dw = Math.round(n * scale), dh = Math.round(n * scale);
+    octx.drawImage(work, Math.floor((48 - dw) / 2), Math.floor((48 - dh) / 2), dw, dh);
+    octx.restore();
+
+    const gctx = gridCv.getContext('2d');
+    gctx.imageSmoothingEnabled = false;
+    gctx.clearRect(0, 0, 240, 240);
+    gctx.drawImage(outCv, 0, 0, 240, 240);
+    dlBtn.disabled = false;
+  }
+
+  fileInput.addEventListener('change', (e) => {
+    const f = e.target.files && e.target.files[0];
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      srcImg = new Image();
+      srcImg.onload = convert;
+      srcImg.src = reader.result;
+    };
+    reader.readAsDataURL(f);
+  });
+  for (const elem of [gridSizeEl, bgTolEl, flipXEl]) elem.addEventListener('input', convert);
+  dlBtn.addEventListener('click', () => {
+    const a = document.createElement('a');
+    a.href = outCv.toDataURL('image/png');
+    a.download = flipXEl.checked ? 'SAINTESS_blue.png' : 'SAINTESS_red.png';
+    a.click();
+  });
+})();
+</script>
+</body>
+</html>
