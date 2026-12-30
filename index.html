@@ -273,11 +273,7 @@
           <button id="muteBtn" class="btn menu-tile">♪ 効果音: ON</button>
         </div>
         <div class="section-label">戦場選択（切替で新規開戦）</div>
-        <select id="mapSelect" class="menu-select">
-          <option value="0">MAP 1: 国境の石橋 (16×12)</option>
-          <option value="1">MAP 2: 竜牙の山砦 (16×12)</option>
-          <option value="2">MAP 3: 双河の群島 (18×12)</option>
-        </select>
+        <select id="mapSelect" class="menu-select"></select>
         <div class="section-label">戦況記録</div>
         <div id="battleLog" class="mono"></div>
         <button id="resetBtn" class="btn btn-red menu-tile">↻ 現在の戦場を最初からやり直す</button>
@@ -425,56 +421,23 @@
     WIZARD:   { SOLDIER: 90,  LANCER: 85, SAINTESS: 90,  CAVALRY: 80,  KNIGHT: 75, PALADIN: 60, WIZARD: 75 }
   };
 
-  const MAPS = [
-    {
-      name: '国境の石橋', cols: 16, rows: 12,
-      grid: [
-        '..F....W...F....', '.pRp...W...qRq..', '.HRRRRRBRRRRRh..', '.c..F..W..F..k..',
-        '...C...W...C....', '....C.FW.C......', '..F...FW....F...', '....C..W..C.....',
-        '.pRRRRRBRRRRRq..', '..M.F..W..F.M...', '..c....W....k...', '.......W........'
-      ],
-      units: [
-        { team: TEAM.RED, type: 'SOLDIER', x: 2, y: 2 }, { team: TEAM.RED, type: 'SOLDIER', x: 1, y: 3 },
-        { team: TEAM.RED, type: 'KNIGHT', x: 3, y: 2 }, { team: TEAM.RED, type: 'CAVALRY', x: 2, y: 8 },
-        { team: TEAM.RED, type: 'WIZARD', x: 1, y: 8 }, { team: TEAM.RED, type: 'SAINTESS', x: 2, y: 3 },
-        { team: TEAM.BLUE, type: 'SOLDIER', x: 13, y: 2 }, { team: TEAM.BLUE, type: 'SOLDIER', x: 14, y: 3 },
-        { team: TEAM.BLUE, type: 'KNIGHT', x: 12, y: 2 }, { team: TEAM.BLUE, type: 'CAVALRY', x: 13, y: 8 },
-        { team: TEAM.BLUE, type: 'WIZARD', x: 14, y: 8 }, { team: TEAM.BLUE, type: 'SAINTESS', x: 13, y: 3 }
-      ]
-    },
-    {
-      name: '竜牙の山砦', cols: 16, rows: 12,
-      grid: [
-        '.F...M.C..M...F.', '.pR..MM.MMM..Rq.', '.HRRRRRCRRRRRh..', '..F.M..F..M..F..',
-        '.c..M..P..M..k..', '..M.F.C.C.F..M..', '..M.F..P..F..M..', '.pR.M..C..M..Rq.',
-        '..RRRRRRRRRRRR..', '.F..M..C..M..F..', '..c...M.M...k...', '................'
-      ],
-      units: [
-        { team: TEAM.RED, type: 'SOLDIER', x: 2, y: 2 }, { team: TEAM.RED, type: 'LANCER', x: 3, y: 3 },
-        { team: TEAM.RED, type: 'WIZARD', x: 2, y: 7 }, { team: TEAM.RED, type: 'KNIGHT', x: 3, y: 8 },
-        { team: TEAM.RED, type: 'PALADIN', x: 2, y: 8 }, { team: TEAM.RED, type: 'SAINTESS', x: 1, y: 3 },
-        { team: TEAM.BLUE, type: 'SOLDIER', x: 13, y: 2 }, { team: TEAM.BLUE, type: 'LANCER', x: 12, y: 3 },
-        { team: TEAM.BLUE, type: 'WIZARD', x: 13, y: 7 }, { team: TEAM.BLUE, type: 'KNIGHT', x: 12, y: 8 },
-        { team: TEAM.BLUE, type: 'PALADIN', x: 13, y: 8 }, { team: TEAM.BLUE, type: 'SAINTESS', x: 14, y: 3 }
-      ]
-    },
-    {
-      name: '双河の群島', cols: 18, rows: 12,
-      grid: [
-        '...W...C..C...W...', '.pRW..CF..FC..WRq.', '.HRBRRRRRRRRRRBRh.', '.c.W..C....C..W.k.',
-        '...W....PP....W...', '...W..F....F..W...', '..FW..C....C..WF..', '.p.W..C.FF.C..W.q.',
-        '..RBRRRRRRRRRRBR..', '..FW...C..C...WF..', '..cW..........Wk..', '...W..........W...'
-      ],
-      units: [
-        { team: TEAM.RED, type: 'SOLDIER', x: 2, y: 2 }, { team: TEAM.RED, type: 'SOLDIER', x: 1, y: 7 },
-        { team: TEAM.RED, type: 'LANCER', x: 1, y: 10 }, { team: TEAM.RED, type: 'CAVALRY', x: 1, y: 3 },
-        { team: TEAM.RED, type: 'WIZARD', x: 2, y: 8 }, { team: TEAM.RED, type: 'SAINTESS', x: 2, y: 3 },
-        { team: TEAM.BLUE, type: 'SOLDIER', x: 15, y: 2 }, { team: TEAM.BLUE, type: 'SOLDIER', x: 16, y: 7 },
-        { team: TEAM.BLUE, type: 'LANCER', x: 16, y: 10 }, { team: TEAM.BLUE, type: 'CAVALRY', x: 16, y: 3 },
-        { team: TEAM.BLUE, type: 'WIZARD', x: 15, y: 8 }, { team: TEAM.BLUE, type: 'SAINTESS', x: 15, y: 3 }
-      ]
+  // マップデータは ./assets/maps/index.json から動的に読み込みます
+  let MAPS = [];
+
+  async function preloadMaps() {
+    const idxRes = await fetch('./assets/maps/index.json');
+    if (!idxRes.ok) throw new Error('マップ一覧 (./assets/maps/index.json) を読み込めませんでした');
+    const idxList = await idxRes.json();
+    const loaded = [];
+    for (const meta of idxList) {
+      const mRes = await fetch(`./assets/maps/${meta.file}`);
+      if (!mRes.ok) throw new Error(`マップファイル (./assets/maps/${meta.file}) を読み込めませんでした`);
+      const mData = await mRes.json();
+      mData.label = meta.label || mData.label || mData.name;
+      loaded.push(mData);
     }
-  ];
+    MAPS = loaded;
+  }
 
   // =========================================================================
   // 2. SAFE STORAGE & SFX
@@ -543,7 +506,7 @@
   };
 
   // =========================================================================
-  // 3. EXTERNAL IMAGE ASSET LOADER (48x48 / 128x128 HYBRID SUPPORT)
+  // 3. EXTERNAL IMAGE ASSET LOADER (48x48 / 128x128 HYBRID + AUTO-TRIM)
   // =========================================================================
   function pxRect(c, x, y, w, h, color) {
     c.fillStyle = color;
@@ -557,6 +520,7 @@
 
   const unitImages = new Map();
   const terrainImages = new Map();
+  const unitCropCache = new WeakMap();
 
   function loadImage(src) {
     return new Promise((resolve, reject) => {
@@ -600,21 +564,72 @@
   }
 
   /**
+   * 透明余白を自動検出してキャラ本体のバウンディングボックスを返す（初回のみ計算してキャッシュ）
+   */
+  function getUnitContentBounds(spr) {
+    if (unitCropCache.has(spr)) return unitCropCache.get(spr);
+    const w = spr.naturalWidth || spr.width;
+    const h = spr.naturalHeight || spr.height;
+    const fallback = { sx: 0, sy: 0, sw: w, sh: h };
+    if (!w || !h) return fallback;
+
+    try {
+      const tmp = document.createElement('canvas');
+      tmp.width = w; tmp.height = h;
+      const tctx = tmp.getContext('2d', { willReadFrequently: true });
+      tctx.drawImage(spr, 0, 0);
+      const data = tctx.getImageData(0, 0, w, h).data;
+
+      let minX = w, minY = h, maxX = -1, maxY = -1;
+      for (let y = 0; y < h; y++) {
+        const row = y * w * 4;
+        for (let x = 0; x < w; x++) {
+          if (data[row + x * 4 + 3] > 20) {
+            if (x < minX) minX = x;
+            if (x > maxX) maxX = x;
+            if (y < minY) minY = y;
+            if (y > maxY) maxY = y;
+          }
+        }
+      }
+      if (maxX >= minX && maxY >= minY) {
+        const bounds = { sx: minX, sy: minY, sw: maxX - minX + 1, sh: maxY - minY + 1 };
+        unitCropCache.set(spr, bounds);
+        return bounds;
+      }
+    } catch (_) {
+      // file:// 直開き等のCORS制限時はそのまま全体を描画
+    }
+    unitCropCache.set(spr, fallback);
+    return fallback;
+  }
+
+  /**
    * キャラ画像描画ヘルパー
-   * 128x128 等の高解像度素材はスムージングを有効化して滑らかに縮小描画し、
-   * 48x48 等の従来ドット絵は補間オフのままくっきり描画する。
+   * 128x128 等の高解像度素材は、透明余白を自動トリミングして
+   * アスペクト比を保ったまま枠いっぱいに滑らかに縮小描画する。
    */
   function drawUnitImage(targetCtx, spr, dx, dy, dw, dh) {
     if (!spr) return;
     const isHiRes = spr.naturalWidth >= 128 || spr.naturalHeight >= 128;
     const prevSmooth = targetCtx.imageSmoothingEnabled;
+
     if (isHiRes) {
       targetCtx.imageSmoothingEnabled = true;
       targetCtx.imageSmoothingQuality = 'high';
+      const b = getUnitContentBounds(spr);
+      const scale = Math.min(dw / b.sw, dh / b.sh);
+      const drawW = Math.round(b.sw * scale);
+      const drawH = Math.round(b.sh * scale);
+      // 水平中央・足元基準（少し余白を持たせて台座リングに接地）
+      const drawX = Math.floor(dx + (dw - drawW) / 2);
+      const drawY = Math.floor(dy + dh - drawH - 2);
+      targetCtx.drawImage(spr, b.sx, b.sy, b.sw, b.sh, drawX, drawY, drawW, drawH);
     } else {
       targetCtx.imageSmoothingEnabled = false;
+      targetCtx.drawImage(spr, dx, dy, dw, dh);
     }
-    targetCtx.drawImage(spr, dx, dy, dw, dh);
+
     targetCtx.imageSmoothingEnabled = prevSmooth;
   }
 
@@ -623,7 +638,16 @@
   // =========================================================================
   async function init() {
     try {
-      await preloadAssets();
+      await Promise.all([preloadAssets(), preloadMaps()]);
+
+      const mapSelectEl = document.getElementById('mapSelect');
+      mapSelectEl.innerHTML = '';
+      MAPS.forEach((m, i) => {
+        const opt = document.createElement('option');
+        opt.value = String(i);
+        opt.textContent = m.label || `MAP ${i + 1}: ${m.name} (${m.cols}×${m.rows})`;
+        mapSelectEl.appendChild(opt);
+      });
 
       const el = (id) => document.getElementById(id);
       const stageEl = el('stage');

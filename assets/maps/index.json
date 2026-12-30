@@ -1,0 +1,44 @@
+[
+  {
+    "id": "map01_stone_bridge",
+    "name": "国境の石橋",
+    "label": "MAP 1: 国境の石橋 (16×12)",
+    "difficulty": "standard",
+    "file": "map01_stone_bridge.json"
+  },
+  {
+    "id": "map02_dragon_fang",
+    "name": "竜牙の山砦",
+    "label": "MAP 2: 竜牙の山砦 (16×12)",
+    "difficulty": "standard",
+    "file": "map02_dragon_fang.json"
+  },
+  {
+    "id": "map03_twin_rivers",
+    "name": "双河の群島",
+    "label": "MAP 3: 双河の群島 (18×12)",
+    "difficulty": "standard",
+    "file": "map03_twin_rivers.json"
+  },
+  {
+    "id": "map04_beginner_meadow",
+    "name": "王都の訓練平原",
+    "label": "MAP 4 [初心者]: 王都の訓練平原 (12×10)",
+    "difficulty": "beginner",
+    "file": "map04_beginner_meadow.json"
+  },
+  {
+    "id": "map05_beginner_bridge",
+    "name": "銀流の双橋",
+    "label": "MAP 5 [初心者]: 銀流の双橋 (14×10)",
+    "difficulty": "beginner",
+    "file": "map05_beginner_bridge.json"
+  },
+  {
+    "id": "map06_grand_continent",
+    "name": "蒼紅大戦の荒野",
+    "label": "MAP 6 [広範囲]: 蒼紅大戦の荒野 (24×16)",
+    "difficulty": "large",
+    "file": "map06_grand_continent.json"
+  }
+]
