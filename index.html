@@ -1,0 +1,1694 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>CRIMSON CROWN vs AZURE CREST — 紅蓮王国 vs 蒼穹帝国</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      width: 100vw; height: 100vh; height: 100dvh; overflow: hidden; overscroll-behavior: none;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", system-ui, sans-serif;
+      background: #0d0f18; color: #f4efe6; display: flex; flex-direction: column;
+      user-select: none; -webkit-user-select: none;
+    }
+    canvas { display: block; image-rendering: pixelated; image-rendering: crisp-edges; touch-action: none; }
+    .mono { font-family: ui-monospace, "SF Mono", "Courier New", Consolas, monospace; }
+    .hidden { display: none !important; }
+    .btn {
+      cursor: pointer; font-family: inherit; font-weight: 700;
+      border: 1.5px solid #8a734c; border-radius: 8px;
+      background: linear-gradient(180deg, #2d3246 0%, #1d2030 100%); color: #f4efe6;
+      box-shadow: inset 0 1px 0 rgba(255, 232, 179, 0.22), 0 2px 5px rgba(0, 0, 0, 0.55);
+      transition: transform 0.07s ease, filter 0.1s ease;
+      display: inline-flex; align-items: center; justify-content: center; gap: 4px; white-space: nowrap;
+    }
+    .btn:active:not(:disabled) { transform: scale(0.96); filter: brightness(0.92); }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .btn-red  { background: linear-gradient(180deg, #b91c1c 0%, #7f1d1d 100%); border-color: #f59e0b; color: #fffbeb; }
+    .btn-gold { background: linear-gradient(180deg, #d97706 0%, #92400e 100%); border-color: #fde68a; color: #fffbeb; }
+    .btn-blue { background: linear-gradient(180deg, #1d4ed8 0%, #1e3a8a 100%); border-color: #cbd5e1; color: #f8fafc; }
+    .btn-dark { background: linear-gradient(180deg, #1f2436 0%, #141724 100%); border-color: #6b5b3e; color: #e7e0d2; }
+    #errorBanner { background: #7f1d1d; color: #fef2f2; border-bottom: 2px solid #f59e0b; padding: 6px 12px; font-size: 11px; font-family: monospace; flex-shrink: 0; z-index: 9999; white-space: pre-wrap; }
+    #toast { position: fixed; top: calc(52px + env(safe-area-inset-top, 0px)); left: 50%; transform: translateX(-50%); z-index: 200; background: rgba(18, 20, 32, 0.96); border: 1.5px solid #d4af37; color: #fef3c7; padding: 7px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 700; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.72); pointer-events: none; white-space: nowrap; }
+    header { height: calc(44px + env(safe-area-inset-top, 0px)); min-height: calc(44px + env(safe-area-inset-top, 0px)); width: 100%; padding: env(safe-area-inset-top, 0px) calc(8px + env(safe-area-inset-right, 0px)) 0 calc(8px + env(safe-area-inset-left, 0px)); background: linear-gradient(180deg, #212434 0%, #121420 100%); border-bottom: 1.5px solid #9a7b4f; display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-shrink: 0; z-index: 30; }
+    .hud-left, .hud-right { display: flex; align-items: center; gap: 6px; }
+    .hud-left { min-width: 0; overflow: hidden; }
+    .hud-right { flex-shrink: 0; }
+    .turn-badge { display: inline-flex; align-items: center; gap: 5px; padding: 3px 7px; border-radius: 6px; background: #0d101b; border: 1.5px solid #9a7b4f; font-size: 12px; font-weight: 800; }
+    .team-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+    .dot-red { background: #dc2626; box-shadow: 0 0 7px #f59e0b; border: 1px solid #fde68a; }
+    .dot-blue { background: #2563eb; box-shadow: 0 0 7px #93c5fd; border: 1px solid #e2e8f0; }
+    .hud-stat { font-size: 12px; font-weight: 700; padding: 3px 6px; border-radius: 6px; background: rgba(13, 16, 27, 0.85); border: 1px solid #574936; }
+    .hdr-btn { height: 32px; padding: 0 9px; font-size: 12px; border-radius: 7px; }
+    #appShell { flex: 1; width: 100%; min-height: 0; display: flex; flex-direction: row; overflow: hidden; position: relative; }
+    #leftRail, #rightRail { display: none; flex-direction: column; background: linear-gradient(180deg, #1a1d2b 0%, #0e1019 100%); z-index: 25; flex-shrink: 0; overflow-y: auto; overflow-x: hidden; }
+    #leftRail { width: calc(140px + env(safe-area-inset-left, 0px)); padding: 6px 6px 6px calc(6px + env(safe-area-inset-left, 0px)); border-right: 1.5px solid #7c6442; gap: 6px; justify-content: space-between; }
+    #rightRail { width: calc(122px + env(safe-area-inset-right, 0px)); padding: 6px calc(6px + env(safe-area-inset-right, 0px)) 6px 6px; border-left: 1.5px solid #7c6442; gap: 6px; justify-content: space-between; }
+    .rail-card { background: rgba(14, 17, 28, 0.94); border: 1px solid #5c4b35; border-radius: 8px; padding: 6px; display: flex; flex-direction: column; gap: 4px; }
+    .rail-row { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+    .rail-mini-btn { flex: 1; height: 30px; font-size: 12px; border-radius: 6px; padding: 0 2px; }
+    .rail-cmd-btn { width: 100%; min-height: 38px; font-size: 12.5px; font-weight: 800; border-radius: 8px; padding: 4px 6px; }
+    #railMinimapCanvas { width: 100%; height: auto; aspect-ratio: 4 / 3; border-radius: 5px; border: 1px solid #7c6442; background: #070910; cursor: pointer; }
+    body.layout-landscape header, body.layout-landscape #portraitBottom, body.layout-landscape .map-tools, body.layout-landscape #minimapWrap { display: none !important; }
+    body.layout-landscape #leftRail, body.layout-landscape #rightRail { display: flex; }
+    body.layout-landscape #toast { top: 10px; }
+    body.immersive-fallback header { height: calc(36px + env(safe-area-inset-top, 0px)); min-height: calc(36px + env(safe-area-inset-top, 0px)); }
+    #stage { position: relative; flex: 1; width: 100%; min-width: 0; min-height: 0; overflow: hidden; background: #0b0d14; }
+    #gameCanvas { width: 100%; height: 100%; cursor: grab; }
+    #gameCanvas:active { cursor: grabbing; }
+    .map-tools { position: absolute; right: calc(8px + env(safe-area-inset-right, 0px)); bottom: calc(122px + env(safe-area-inset-bottom, 0px)); z-index: 20; display: flex; flex-direction: column; gap: 5px; }
+    .tool-btn { width: 36px; height: 36px; border-radius: 9px; background: rgba(18, 20, 32, 0.9); border: 1.5px solid #8a734c; color: #f4efe6; font-size: 15px; font-weight: 800; }
+    .tool-btn.sm-txt { font-size: 10.5px; color: #fcd34d; }
+    #minimapWrap { position: absolute; right: calc(50px + env(safe-area-inset-right, 0px)); bottom: calc(122px + env(safe-area-inset-bottom, 0px)); z-index: 20; background: rgba(16, 18, 29, 0.95); border: 1.5px solid #9a7b4f; border-radius: 8px; padding: 4px; box-shadow: 0 8px 20px rgba(0, 0, 0, 0.65); }
+    #minimapCanvas { border-radius: 4px; border: 1px solid #6b5b3e; cursor: pointer; background: #070910; }
+    #portraitBottom { position: absolute; left: calc(8px + env(safe-area-inset-left, 0px)); right: calc(8px + env(safe-area-inset-right, 0px)); bottom: calc(8px + env(safe-area-inset-bottom, 0px)); z-index: 26; max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; gap: 6px; pointer-events: none; }
+    #infoChip, #actionBar, #combatConfirmBar, #idleBar { pointer-events: auto; }
+    #infoChip { background: rgba(16, 19, 31, 0.93); border: 1.5px solid #8a734c; border-radius: 10px; padding: 5px 9px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.6); display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .chip-col { display: flex; align-items: center; gap: 7px; min-width: 0; }
+    .chip-icon { width: 34px; height: 34px; border-radius: 6px; border: 1px solid #7c6442; background: #0d101b; flex-shrink: 0; }
+    .chip-text { min-width: 0; line-height: 1.2; }
+    .chip-title { font-size: 12.5px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .chip-sub { font-size: 10.5px; color: #d6cfc2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .cmd-bar { background: rgba(16, 19, 31, 0.95); border: 1.5px solid #8a734c; border-radius: 12px; padding: 6px; box-shadow: 0 6px 22px rgba(0, 0, 0, 0.72); display: flex; gap: 6px; align-items: stretch; }
+    #actionBar { border-color: #d4af37; }
+    #combatConfirmBar { border-color: #dc2626; flex-direction: column; }
+    .cmd-btn { flex: 1; min-height: 46px; font-size: 13.5px; font-weight: 800; border-radius: 9px; padding: 0 6px; }
+    .forecast-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 12px; }
+    .forecast-pill { flex: 1; background: #0a0c14; border: 1px solid #5c4b35; border-radius: 7px; padding: 4px 6px; text-align: center; }
+    #turnBanner { position: absolute; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.42); pointer-events: none; }
+    #turnBannerBox { padding: 16px 34px; border-radius: 12px; border: 2px solid #d4af37; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.8), inset 0 0 16px rgba(212, 175, 55, 0.2); text-align: center; }
+    @keyframes bannerPop { 0% { opacity: 0; transform: scale(0.9) translateY(-8px); } 15% { opacity: 1; transform: scale(1) translateY(0); } 82% { opacity: 1; transform: scale(1) translateY(0); } 100% { opacity: 0; transform: scale(1.04) translateY(6px); } }
+    .banner-anim { animation: bannerPop 1.3s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    .modal-backdrop { position: fixed; inset: 0; z-index: 60; background: rgba(5, 7, 14, 0.82); display: flex; align-items: center; justify-content: center; padding: 12px; }
+    .modal-box { width: 100%; max-width: 520px; max-height: 90dvh; background: linear-gradient(180deg, #212434 0%, #121420 100%); border: 2px solid #9a7b4f; border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.85); }
+    .modal-head { padding: 10px 14px; background: #0f111c; border-bottom: 1.5px solid #6b5b3e; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-shrink: 0; }
+    .modal-title { font-size: 15px; font-weight: 900; color: #fcd34d; }
+    .modal-body { padding: 12px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+    .menu-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .menu-tile { min-height: 44px; font-size: 13px; border-radius: 10px; padding: 6px 8px; }
+    .section-label { font-size: 11px; font-weight: 800; color: #b8a88a; margin-top: 2px; }
+    .menu-select { width: 100%; height: 42px; background: #0a0c14; color: #f4efe6; border: 1.5px solid #7c6442; border-radius: 9px; padding: 0 10px; font-size: 13px; font-weight: 700; }
+    .factory-grid { display: grid; grid-template-columns: 1fr; gap: 8px; }
+    .factory-item { display: flex; align-items: center; gap: 10px; padding: 8px; text-align: left; min-height: 66px; border-radius: 10px; }
+    .slot-list { display: flex; flex-direction: column; gap: 8px; }
+    .slot-card { background: #0d101b; border: 1.5px solid #5c4b35; border-radius: 10px; padding: 9px; display: flex; flex-direction: column; gap: 6px; }
+    .slot-card.auto { border-color: #d4af37; }
+    .slot-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+    .slot-name { font-size: 13px; font-weight: 800; color: #f4efe6; }
+    .slot-date { font-size: 11px; color: #b8a88a; }
+    .slot-meta { font-size: 11.5px; color: #d6cfc2; }
+    .slot-actions { display: flex; gap: 6px; }
+    .slot-btn { flex: 1; height: 34px; font-size: 12px; border-radius: 7px; }
+    #battleLog { max-height: 130px; overflow-y: auto; background: #090b12; border: 1px solid #5c4b35; border-radius: 8px; padding: 8px; font-size: 11px; display: flex; flex-direction: column; gap: 4px; }
+    textarea.json-box { width: 100%; height: 78px; background: #090b12; border: 1px solid #6b5b3e; border-radius: 8px; color: #d6cfc2; font-size: 11px; padding: 7px; resize: none; }
+    body.layout-landscape .modal-box { max-width: 640px; }
+    body.layout-landscape .slot-list { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    body.layout-landscape .factory-grid { grid-template-columns: 1fr 1fr; }
+    @media (orientation: landscape) and (max-height: 600px) {
+      .modal-box { max-width: 640px; }
+      .slot-list { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+      .factory-grid { grid-template-columns: 1fr 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div id="errorBanner" class="hidden"></div>
+  <div id="toast" class="hidden">通知</div>
+
+  <header>
+    <div class="hud-left">
+      <div class="turn-badge mono"><span id="turnDot" class="team-dot dot-red"></span><span id="dayDisplay" style="color:#fcd34d;">DAY 1</span></div>
+      <div id="fundsDisplay" class="hud-stat mono" style="color:#fcd34d;">💰 3,000G</div>
+      <div class="hud-stat mono"><span style="color:#f87171;">紅<strong id="redCount">6</strong></span>/<span style="color:#60a5fa;">蒼<strong id="blueCount">6</strong></span></div>
+    </div>
+    <div class="hud-right">
+      <button id="fsBtnHdr" class="btn btn-dark hdr-btn" title="全画面">⛶</button>
+      <button id="menuBtn" class="btn btn-dark hdr-btn">☰ メニュー</button>
+    </div>
+  </header>
+
+  <div id="appShell">
+    <aside id="leftRail">
+      <div class="rail-card mono">
+        <div class="rail-row">
+          <span style="display:inline-flex;align-items:center;gap:4px;font-weight:900;font-size:12px;">
+            <span id="railTurnDot" class="team-dot dot-red"></span><span id="railDayDisplay" style="color:#fcd34d;">DAY 1</span>
+          </span>
+          <span id="railTurnLabel" style="font-size:9.5px;font-weight:800;color:#f87171;">CRIMSON</span>
+        </div>
+        <div id="railFundsDisplay" style="font-size:12px;font-weight:800;color:#fcd34d;">💰 3,000G</div>
+        <div style="font-size:11px;font-weight:700;display:flex;justify-content:space-between;">
+          <span style="color:#f87171;">紅蓮:<strong id="railRedCount">6</strong></span>
+          <span style="color:#60a5fa;">蒼穹:<strong id="railBlueCount">6</strong></span>
+        </div>
+      </div>
+      <div class="rail-card" style="flex:1;min-height:0;overflow-y:auto;">
+        <div id="railNormalInfo" style="display:flex;flex-direction:column;gap:5px;">
+          <div style="display:flex;align-items:center;gap:5px;">
+            <canvas id="railTerrainPreview" width="36" height="36" style="width:32px;height:32px;border-radius:5px;border:1px solid #7c6442;background:#0d101b;flex-shrink:0;"></canvas>
+            <div style="min-width:0;line-height:1.2;">
+              <div id="railTerrainTitle" style="font-size:11.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">草原 ★1</div>
+              <div id="railTerrainSub" class="mono" style="font-size:10px;color:#b8a88a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">(1,1)</div>
+            </div>
+          </div>
+          <div id="railUnitWrap" class="hidden" style="border-top:1px solid #4a3f2f;padding-top:5px;display:flex;align-items:center;gap:5px;">
+            <canvas id="railUnitPreview" width="36" height="36" style="width:32px;height:32px;border-radius:5px;border:1px solid #7c6442;background:#0d101b;flex-shrink:0;"></canvas>
+            <div style="min-width:0;line-height:1.2;">
+              <div id="railUnitTitle" style="font-size:11.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">兵士 HP10</div>
+              <div id="railUnitSub" class="mono" style="font-size:10px;color:#d6cfc2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">移3 射1</div>
+            </div>
+          </div>
+        </div>
+        <div id="railForecastBox" class="hidden" style="display:flex;flex-direction:column;gap:4px;">
+          <div style="font-size:11px;font-weight:900;color:#f87171;text-align:center;">⚔ 戦闘予測</div>
+          <div class="mono" style="background:#0a0c14;border:1px solid #6b5b3e;border-radius:6px;padding:4px;text-align:center;">
+            <div style="font-size:9.5px;color:#b8a88a;">与ダメージ</div>
+            <div id="railForecastDeal" style="font-size:16px;font-weight:900;color:#fcd34d;">--%</div>
+          </div>
+          <div class="mono" style="background:#0a0c14;border:1px solid #6b5b3e;border-radius:6px;padding:4px;text-align:center;">
+            <div style="font-size:9.5px;color:#b8a88a;">反撃</div>
+            <div id="railForecastCounter" style="font-size:15px;font-weight:900;color:#f87171;">--%</div>
+          </div>
+          <div id="railForecastNote" style="font-size:10px;color:#e7e0d2;text-align:center;line-height:1.25;"></div>
+        </div>
+      </div>
+      <div class="rail-card" style="padding:4px;"><canvas id="railMinimapCanvas" width="128" height="96"></canvas></div>
+    </aside>
+
+    <div id="stage">
+      <canvas id="gameCanvas"></canvas>
+      <div class="map-tools">
+        <button id="zoomInBtn" class="btn tool-btn" title="拡大">＋</button>
+        <button id="zoomOutBtn" class="btn tool-btn" title="縮小">−</button>
+        <button id="fitMapBtn" class="btn tool-btn sm-txt" title="全体表示">全体</button>
+        <button id="minimapToggleBtn" class="btn tool-btn sm-txt" title="ミニマップ">地図</button>
+      </div>
+      <div id="minimapWrap" class="hidden"><canvas id="minimapCanvas" width="136" height="96"></canvas></div>
+      <div id="portraitBottom">
+        <div id="infoChip">
+          <div class="chip-col">
+            <canvas id="terrainPreview" width="48" height="48" class="chip-icon"></canvas>
+            <div class="chip-text">
+              <div id="chipTerrainTitle" class="chip-title">草原 ★1</div>
+              <div id="chipTerrainSub" class="chip-sub mono">(1,1)</div>
+            </div>
+          </div>
+          <div id="chipUnitWrap" class="chip-col hidden">
+            <canvas id="unitPreview" width="48" height="48" class="chip-icon"></canvas>
+            <div class="chip-text">
+              <div id="chipUnitTitle" class="chip-title">兵士 HP10</div>
+              <div id="chipUnitSub" class="chip-sub mono">移3 射1</div>
+            </div>
+          </div>
+        </div>
+        <div id="idleBar" class="cmd-bar">
+          <button id="nextUnitBtn" class="btn btn-blue cmd-btn">▶ 次へ</button>
+          <button id="cancelSelectBtn" class="btn btn-dark cmd-btn hidden">↩ 選択解除</button>
+          <button id="endTurnBtn" class="btn btn-red cmd-btn">ターン終了</button>
+        </div>
+        <div id="actionBar" class="cmd-bar hidden">
+          <button id="btnAttack" class="btn btn-red cmd-btn">⚔ 攻撃</button>
+          <button id="btnCapture" class="btn btn-gold cmd-btn">⚑ 占領</button>
+          <button id="btnWait" class="btn cmd-btn">✓ 待機</button>
+          <button id="btnCancel" class="btn btn-dark cmd-btn">↩ 戻す</button>
+        </div>
+        <div id="combatConfirmBar" class="cmd-bar hidden">
+          <div class="forecast-row mono">
+            <div class="forecast-pill"><div style="font-size:10px;color:#b8a88a;">与ダメージ</div><div id="forecastDeal" style="font-size:16px;font-weight:900;color:#fcd34d;">--%</div></div>
+            <div class="forecast-pill"><div style="font-size:10px;color:#b8a88a;">反撃予測</div><div id="forecastCounter" style="font-size:16px;font-weight:900;color:#f87171;">--%</div></div>
+          </div>
+          <div id="forecastNote" style="font-size:11px;color:#e7e0d2;text-align:center;"></div>
+          <div style="display:flex;gap:6px;">
+            <button id="btnConfirmAttack" class="btn btn-red cmd-btn">⚔ 攻撃実行</button>
+            <button id="btnCancelAttack" class="btn btn-dark cmd-btn" style="flex:0.6;">↩ 戻す</button>
+          </div>
+        </div>
+      </div>
+      <div id="turnBanner" class="hidden">
+        <div id="turnBannerBox">
+          <div id="turnBannerDay" class="mono" style="font-size:12px;letter-spacing:0.2em;">DAY 1</div>
+          <div id="turnBannerText" style="font-size:22px;font-weight:900;margin-top:4px;letter-spacing:0.08em;">紅蓮王国</div>
+          <div id="turnBannerSub" class="mono" style="font-size:10.5px;margin-top:3px;opacity:0.85;letter-spacing:0.15em;">CRIMSON CROWN</div>
+        </div>
+      </div>
+    </div>
+
+    <aside id="rightRail">
+      <div style="display:flex;flex-direction:column;gap:5px;">
+        <div class="rail-row">
+          <button id="fsBtnRail" class="btn btn-dark rail-mini-btn" title="全画面">⛶</button>
+          <button id="railMenuBtn" class="btn btn-dark rail-mini-btn" title="メニュー">☰</button>
+          <button id="railMuteBtn" class="btn btn-dark rail-mini-btn" title="効果音">♪</button>
+        </div>
+        <div class="rail-row mono">
+          <button id="railZoomInBtn" class="btn btn-dark rail-mini-btn" title="拡大">＋</button>
+          <button id="railZoomOutBtn" class="btn btn-dark rail-mini-btn" title="縮小">−</button>
+          <button id="railFitBtn" class="btn btn-dark rail-mini-btn" style="font-size:10px;color:#fcd34d;" title="全体">全体</button>
+        </div>
+      </div>
+      <div style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:6px;">
+        <button id="railNextUnitBtn" class="btn btn-blue rail-cmd-btn">▶ 次へ</button>
+        <button id="railBtnAttack" class="btn btn-red rail-cmd-btn hidden">⚔ 攻撃</button>
+        <button id="railBtnConfirmAttack" class="btn btn-red rail-cmd-btn hidden">⚔ 攻撃実行</button>
+        <button id="railBtnCapture" class="btn btn-gold rail-cmd-btn hidden">⚑ 占領</button>
+        <button id="railBtnWait" class="btn rail-cmd-btn hidden">✓ 待機</button>
+        <button id="railBtnCancel" class="btn btn-dark rail-cmd-btn hidden">↩ 戻す</button>
+        <div id="railGuideText" style="font-size:10px;color:#b8a88a;text-align:center;line-height:1.3;">自軍部隊か兵舎をタップ</div>
+      </div>
+      <button id="railEndTurnBtn" class="btn btn-red rail-cmd-btn" style="min-height:44px;font-size:13px;">ターン終了</button>
+    </aside>
+  </div>
+
+  <div id="menuModal" class="hidden modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-head"><span class="modal-title">☰ 軍議メニュー</span><button id="closeMenuBtn" class="btn btn-dark hdr-btn">✕ 閉じる</button></div>
+      <div class="modal-body">
+        <div class="menu-grid">
+          <button id="openSaveLoadBtn" class="btn btn-gold menu-tile">💾 セーブ / ロード</button>
+          <button id="openHelpBtn" class="btn btn-blue menu-tile">📖 兵法・相性</button>
+          <button id="fsBtnMenu" class="btn menu-tile">⛶ 全画面表示</button>
+          <button id="layoutModeBtn" class="btn menu-tile">📱 UI: 自動</button>
+          <button id="speedBtn" class="btn menu-tile">⚡ AI速度: 1x</button>
+          <button id="muteBtn" class="btn menu-tile">♪ 効果音: ON</button>
+        </div>
+        <div class="section-label">戦場選択（切替で新規開戦）</div>
+        <select id="mapSelect" class="menu-select">
+          <option value="0">MAP 1: 国境の石橋 (16×12)</option>
+          <option value="1">MAP 2: 竜牙の山砦 (16×12)</option>
+          <option value="2">MAP 3: 双河の群島 (18×12)</option>
+        </select>
+        <div class="section-label">戦況記録</div>
+        <div id="battleLog" class="mono"></div>
+        <button id="resetBtn" class="btn btn-red menu-tile">↻ 現在の戦場を最初からやり直す</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="saveLoadModal" class="hidden modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-head"><span class="modal-title">💾 セーブ / ロード</span><button id="closeSaveLoadBtn" class="btn btn-dark hdr-btn">✕ 閉じる</button></div>
+      <div class="modal-body">
+        <div id="slotList" class="slot-list"></div>
+        <details style="background:#0d101b;border:1px solid #5c4b35;border-radius:10px;padding:8px 10px;">
+          <summary style="font-size:12px;font-weight:700;color:#b8a88a;cursor:pointer;">📋 JSONテキスト書き出し／読み込み</summary>
+          <div style="margin-top:8px;display:flex;flex-direction:column;gap:6px;">
+            <textarea id="jsonBackupArea" class="json-box mono" placeholder="JSONデータが表示されます／貼り付けて復元できます"></textarea>
+            <div style="display:flex;gap:6px;">
+              <button id="exportJsonBtn" class="btn btn-dark slot-btn">書き出し＆コピー</button>
+              <button id="importJsonBtn" class="btn btn-blue slot-btn">テキストから復元</button>
+            </div>
+          </div>
+        </details>
+      </div>
+    </div>
+  </div>
+
+  <div id="factoryModal" class="hidden modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-head">
+        <div>
+          <div class="modal-title">🏰 兵舎 — 部隊雇用</div>
+          <div class="mono" style="font-size:11px;color:#d6cfc2;margin-top:2px;">軍資金: <span id="factoryFunds" style="color:#fcd34d;">0 G</span></div>
+        </div>
+        <button id="closeFactoryBtn" class="btn btn-dark hdr-btn">✕ 閉じる</button>
+      </div>
+      <div class="modal-body"><div id="factoryList" class="factory-grid"></div></div>
+    </div>
+  </div>
+
+  <div id="helpModal" class="hidden modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-head"><span class="modal-title">📖 兵法書 — ルール・相性</span><button id="closeHelpBtn" class="btn btn-dark hdr-btn">✕ 閉じる</button></div>
+      <div class="modal-body" style="font-size:12.5px;line-height:1.65;color:#e7e0d2;">
+        <div><strong style="color:#fcd34d;">■ 基本操作</strong><br>
+          ・<strong>1本指ドラッグ / WASD・矢印キー</strong>：マップスクロール<br>
+          ・<strong>2本指ピンチ / ホイール</strong>：拡大縮小<br>
+          ・<strong>2ステップ攻撃</strong>：敵をタップしてダメージ予測を確認後、再タップか「攻撃実行」で確定します。</div>
+        <div><strong style="color:#fcd34d;">■ 勝利条件と拠点</strong><br>
+          敵王城(HQ)の占領、または敵部隊の全滅で勝利。城下町・兵舎・王城は毎ターン<strong>+1,000G</strong>を生み、ターン開始時に上の自軍部隊を<strong>+2HP回復</strong>します（治療費消費）。</div>
+        <div><strong style="color:#fcd34d;">■ 7兵科の特徴（剣と魔法）</strong><br>
+          ・<strong>兵士 (1,000G)</strong>：占領可・岩山移動可。安価な前線・拠点確保役。<br>
+          ・<strong>槍兵 (3,000G)</strong>：占領可・岩山移動可。軽騎兵・重騎士・鉄甲騎士に特効。<br>
+          ・<strong>聖女 (5,000G)</strong>：<strong>攻撃力はほぼゼロ(1〜5%)</strong>だが、<strong>自軍ターン開始時に周囲8マスの味方全員のHPを+2回復（資金消費なし）</strong>する癒やしの要。選択時に金の回復範囲を表示。<br>
+          ・<strong>軽騎兵 (4,500G)</strong>：移動6の高速騎馬。兵士・魔法使い・聖女に強い。<br>
+          ・<strong>重騎士 (7,500G)</strong>：機動力と火力を両立した王国の主力騎馬。<br>
+          ・<strong>鉄甲騎士 (15,000G)</strong>：重装甲と圧倒的近接火力を誇る最強の重装騎士。<br>
+          ・<strong>魔法使い (6,500G)</strong>：射程2〜3の間接魔法攻撃（移動後攻撃不可・反撃なし）。鉄甲騎士にも大ダメージ。</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="confirmModal" class="hidden modal-backdrop">
+    <div class="modal-box" style="max-width:360px;">
+      <div class="modal-head"><span id="confirmTitle" class="modal-title">確認</span></div>
+      <div class="modal-body">
+        <div id="confirmMessage" style="font-size:13px;color:#e7e0d2;line-height:1.5;"></div>
+        <div style="display:flex;gap:8px;margin-top:4px;">
+          <button id="confirmCancelBtn" class="btn btn-dark cmd-btn">キャンセル</button>
+          <button id="confirmOkBtn" class="btn btn-red cmd-btn">OK</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="gameOverModal" class="hidden modal-backdrop">
+    <div class="modal-box" style="max-width:380px;text-align:center;border-color:#d4af37;">
+      <div class="modal-body" style="padding:20px;">
+        <div id="gameOverTitle" style="font-size:32px;font-weight:900;color:#fcd34d;letter-spacing:0.08em;">VICTORY!</div>
+        <div id="gameOverReason" style="font-size:13px;color:#e7e0d2;font-weight:700;">敵王城を陥落させました！</div>
+        <div class="mono" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;background:#0d101b;border:1px solid #5c4b35;border-radius:8px;padding:10px;font-size:12px;text-align:left;">
+          <div>経過日数: <span id="statDays" style="color:#fcd34d;">1</span>日</div>
+          <div>支配拠点: <span id="statProps" style="color:#4ade80;">0</span></div>
+          <div>撃破戦果: <span id="statKills" style="color:#f87171;">0</span></div>
+          <div>自軍損失: <span id="statLosses" style="color:#60a5fa;">0</span></div>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:4px;">
+          <button id="replayBtn" class="btn btn-dark cmd-btn">↻ もう一度</button>
+          <button id="nextMapBtn" class="btn btn-gold cmd-btn">▶ 次の戦場</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  'use strict';
+
+  function showFatalError(msg) {
+    console.error('[CRIMSON CROWN vs AZURE CREST]', msg);
+    const b = document.getElementById('errorBanner');
+    if (b) { b.textContent = 'エラー: ' + msg; b.classList.remove('hidden'); }
+  }
+  window.addEventListener('error', (e) => showFatalError(e.message || String(e.error || 'Unknown error')));
+  window.addEventListener('unhandledrejection', (e) => showFatalError(String(e.reason || 'Unhandled rejection')));
+
+  // =========================================================================
+  // 1. CONSTANTS & MASTER DATA
+  // =========================================================================
+  const TILE_SIZE = 72;
+  const TEAM = { NEUTRAL: 0, RED: 1, BLUE: 2 };
+  const SAVE_PREFIX = 'ccac_save_v1_';
+
+  const TERRAIN = {
+    PLAIN:    { id: 0, key: 'plain',    name: '草原',   def: 1, income: 0,    capturable: false, cost: { foot: 1, horse: 1, heavy: 1 } },
+    FOREST:   { id: 1, key: 'forest',   name: '深森',   def: 2, income: 0,    capturable: false, cost: { foot: 1, horse: 2, heavy: 2 } },
+    MOUNTAIN: { id: 2, key: 'mountain', name: '岩山',   def: 4, income: 0,    capturable: false, cost: { foot: 2, horse: 99, heavy: 99 } },
+    ROAD:     { id: 3, key: 'road',     name: '石畳',   def: 0, income: 0,    capturable: false, cost: { foot: 1, horse: 1, heavy: 1 } },
+    RIVER:    { id: 4, key: 'river',    name: '大河',   def: 0, income: 0,    capturable: false, cost: { foot: 99, horse: 99, heavy: 99 } },
+    BRIDGE:   { id: 5, key: 'bridge',   name: '石橋',   def: 0, income: 0,    capturable: false, cost: { foot: 1, horse: 1, heavy: 1 } },
+    CITY:     { id: 6, key: 'city',     name: '城下町', def: 3, income: 1000, capturable: true,  cost: { foot: 1, horse: 1, heavy: 1 } },
+    FACTORY:  { id: 7, key: 'factory',  name: '兵舎',   def: 3, income: 1000, capturable: true,  cost: { foot: 1, horse: 1, heavy: 1 } },
+    HQ:       { id: 8, key: 'hq',       name: '王城',   def: 4, income: 1000, capturable: true,  cost: { foot: 1, horse: 1, heavy: 1 } }
+  };
+  const TERRAIN_BY_ID = {};
+  Object.values(TERRAIN).forEach(t => { TERRAIN_BY_ID[t.id] = t; });
+
+  const UNIT_TYPES = {
+    SOLDIER:  { id: 'SOLDIER',  name: '兵士',     cost: 1000,  move: 3, minRange: 1, maxRange: 1, moveType: 'foot',  canCapture: true,  indirect: false, healer: false, weapon: 'sword', trait: '占領可・岩山移動可' },
+    LANCER:   { id: 'LANCER',   name: '槍兵',     cost: 3000,  move: 2, minRange: 1, maxRange: 1, moveType: 'foot',  canCapture: true,  indirect: false, healer: false, weapon: 'spear', trait: '占領可・対騎馬/重装特効' },
+    SAINTESS: { id: 'SAINTESS', name: '聖女',     cost: 5000,  move: 4, minRange: 1, maxRange: 1, moveType: 'foot',  canCapture: false, indirect: false, healer: true,  weapon: 'staff', trait: 'ターン開始時 周囲8マス味方HP+2回復' },
+    CAVALRY:  { id: 'CAVALRY',  name: '軽騎兵',   cost: 4500,  move: 6, minRange: 1, maxRange: 1, moveType: 'horse', canCapture: false, indirect: false, healer: false, weapon: 'sword', trait: '高機動・対歩兵/魔道特効' },
+    KNIGHT:   { id: 'KNIGHT',   name: '重騎士',   cost: 7500,  move: 5, minRange: 1, maxRange: 1, moveType: 'horse', canCapture: false, indirect: false, healer: false, weapon: 'heavy', trait: '機動力と火力を両立した主力' },
+    PALADIN:  { id: 'PALADIN',  name: '鉄甲騎士', cost: 15000, move: 4, minRange: 1, maxRange: 1, moveType: 'heavy', canCapture: false, indirect: false, healer: false, weapon: 'heavy', trait: '重装甲・最強の近接火力' },
+    WIZARD:   { id: 'WIZARD',   name: '魔法使い', cost: 6500,  move: 3, minRange: 2, maxRange: 3, moveType: 'foot',  canCapture: false, indirect: true,  healer: false, weapon: 'magic', trait: '射程2-3間接魔法（移動後不可）' }
+  };
+  const UNIT_ORDER = ['SOLDIER', 'LANCER', 'SAINTESS', 'CAVALRY', 'KNIGHT', 'PALADIN', 'WIZARD'];
+
+  const BASE_DAMAGE = {
+    SOLDIER:  { SOLDIER: 55,  LANCER: 45, SAINTESS: 60,  CAVALRY: 18,  KNIGHT: 8,  PALADIN: 3,  WIZARD: 60 },
+    LANCER:   { SOLDIER: 60,  LANCER: 55, SAINTESS: 65,  CAVALRY: 85,  KNIGHT: 65, PALADIN: 35, WIZARD: 65 },
+    SAINTESS: { SOLDIER: 5,   LANCER: 5,  SAINTESS: 5,   CAVALRY: 3,   KNIGHT: 2,  PALADIN: 1,  WIZARD: 5  },
+    CAVALRY:  { SOLDIER: 75,  LANCER: 45, SAINTESS: 85,  CAVALRY: 45,  KNIGHT: 12, PALADIN: 4,  WIZARD: 80 },
+    KNIGHT:   { SOLDIER: 80,  LANCER: 65, SAINTESS: 90,  CAVALRY: 85,  KNIGHT: 55, PALADIN: 20, WIZARD: 85 },
+    PALADIN:  { SOLDIER: 105, LANCER: 90, SAINTESS: 110, CAVALRY: 105, KNIGHT: 85, PALADIN: 55, WIZARD: 105 },
+    WIZARD:   { SOLDIER: 90,  LANCER: 85, SAINTESS: 90,  CAVALRY: 80,  KNIGHT: 75, PALADIN: 60, WIZARD: 75 }
+  };
+
+  const MAPS = [
+    {
+      name: '国境の石橋', cols: 16, rows: 12,
+      grid: [
+        '..F....W...F....', '.pRp...W...qRq..', '.HRRRRRBRRRRRh..', '.c..F..W..F..k..',
+        '...C...W...C....', '....C.FW.C......', '..F...FW....F...', '....C..W..C.....',
+        '.pRRRRRBRRRRRq..', '..M.F..W..F.M...', '..c....W....k...', '.......W........'
+      ],
+      units: [
+        { team: TEAM.RED, type: 'SOLDIER', x: 2, y: 2 }, { team: TEAM.RED, type: 'SOLDIER', x: 1, y: 3 },
+        { team: TEAM.RED, type: 'KNIGHT', x: 3, y: 2 }, { team: TEAM.RED, type: 'CAVALRY', x: 2, y: 8 },
+        { team: TEAM.RED, type: 'WIZARD', x: 1, y: 8 }, { team: TEAM.RED, type: 'SAINTESS', x: 2, y: 3 },
+        { team: TEAM.BLUE, type: 'SOLDIER', x: 13, y: 2 }, { team: TEAM.BLUE, type: 'SOLDIER', x: 14, y: 3 },
+        { team: TEAM.BLUE, type: 'KNIGHT', x: 12, y: 2 }, { team: TEAM.BLUE, type: 'CAVALRY', x: 13, y: 8 },
+        { team: TEAM.BLUE, type: 'WIZARD', x: 14, y: 8 }, { team: TEAM.BLUE, type: 'SAINTESS', x: 13, y: 3 }
+      ]
+    },
+    {
+      name: '竜牙の山砦', cols: 16, rows: 12,
+      grid: [
+        '.F...M.C..M...F.', '.pR..MM.MMM..Rq.', '.HRRRRRCRRRRRh..', '..F.M..F..M..F..',
+        '.c..M..P..M..k..', '..M.F.C.C.F..M..', '..M.F..P..F..M..', '.pR.M..C..M..Rq.',
+        '..RRRRRRRRRRRR..', '.F..M..C..M..F..', '..c...M.M...k...', '................'
+      ],
+      units: [
+        { team: TEAM.RED, type: 'SOLDIER', x: 2, y: 2 }, { team: TEAM.RED, type: 'LANCER', x: 3, y: 3 },
+        { team: TEAM.RED, type: 'WIZARD', x: 2, y: 7 }, { team: TEAM.RED, type: 'KNIGHT', x: 3, y: 8 },
+        { team: TEAM.RED, type: 'PALADIN', x: 2, y: 8 }, { team: TEAM.RED, type: 'SAINTESS', x: 1, y: 3 },
+        { team: TEAM.BLUE, type: 'SOLDIER', x: 13, y: 2 }, { team: TEAM.BLUE, type: 'LANCER', x: 12, y: 3 },
+        { team: TEAM.BLUE, type: 'WIZARD', x: 13, y: 7 }, { team: TEAM.BLUE, type: 'KNIGHT', x: 12, y: 8 },
+        { team: TEAM.BLUE, type: 'PALADIN', x: 13, y: 8 }, { team: TEAM.BLUE, type: 'SAINTESS', x: 14, y: 3 }
+      ]
+    },
+    {
+      name: '双河の群島', cols: 18, rows: 12,
+      grid: [
+        '...W...C..C...W...', '.pRW..CF..FC..WRq.', '.HRBRRRRRRRRRRBRh.', '.c.W..C....C..W.k.',
+        '...W....PP....W...', '...W..F....F..W...', '..FW..C....C..WF..', '.p.W..C.FF.C..W.q.',
+        '..RBRRRRRRRRRRBR..', '..FW...C..C...WF..', '..cW..........Wk..', '...W..........W...'
+      ],
+      units: [
+        { team: TEAM.RED, type: 'SOLDIER', x: 2, y: 2 }, { team: TEAM.RED, type: 'SOLDIER', x: 1, y: 7 },
+        { team: TEAM.RED, type: 'LANCER', x: 1, y: 10 }, { team: TEAM.RED, type: 'CAVALRY', x: 1, y: 3 },
+        { team: TEAM.RED, type: 'WIZARD', x: 2, y: 8 }, { team: TEAM.RED, type: 'SAINTESS', x: 2, y: 3 },
+        { team: TEAM.BLUE, type: 'SOLDIER', x: 15, y: 2 }, { team: TEAM.BLUE, type: 'SOLDIER', x: 16, y: 7 },
+        { team: TEAM.BLUE, type: 'LANCER', x: 16, y: 10 }, { team: TEAM.BLUE, type: 'CAVALRY', x: 16, y: 3 },
+        { team: TEAM.BLUE, type: 'WIZARD', x: 15, y: 8 }, { team: TEAM.BLUE, type: 'SAINTESS', x: 15, y: 3 }
+      ]
+    }
+  ];
+
+  // =========================================================================
+  // 2. SAFE STORAGE & SFX
+  // =========================================================================
+  const memStore = new Map();
+  const Storage = {
+    get(key) { try { return window.localStorage.getItem(key); } catch (_) { return memStore.has(key) ? memStore.get(key) : null; } },
+    set(key, val) { try { window.localStorage.setItem(key, val); return true; } catch (_) { memStore.set(key, val); return true; } },
+    remove(key) { try { window.localStorage.removeItem(key); } catch (_) {} memStore.delete(key); }
+  };
+
+  const SFX = {
+    ctx: null, muted: false,
+    init() {
+      try {
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) this.ctx = new AC();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+      } catch (_) {}
+    },
+    tone(freq, dur, type = 'triangle', vol = 0.07, delay = 0, slideTo = null) {
+      if (this.muted) return;
+      try {
+        this.init(); if (!this.ctx) return;
+        const now = this.ctx.currentTime + delay;
+        const osc = this.ctx.createOscillator(), gain = this.ctx.createGain();
+        osc.type = type; osc.frequency.setValueAtTime(freq, now);
+        if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, now + dur);
+        gain.gain.setValueAtTime(vol, now); gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        osc.connect(gain); gain.connect(this.ctx.destination);
+        osc.start(now); osc.stop(now + dur + 0.02);
+      } catch (_) {}
+    },
+    noise(dur, vol = 0.1, delay = 0) {
+      if (this.muted) return;
+      try {
+        this.init(); if (!this.ctx) return;
+        const now = this.ctx.currentTime + delay;
+        const len = Math.max(1, Math.floor(this.ctx.sampleRate * dur));
+        const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+        const src = this.ctx.createBufferSource(); src.buffer = buf;
+        const gain = this.ctx.createGain(); gain.gain.setValueAtTime(vol, now); gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        src.connect(gain); gain.connect(this.ctx.destination); src.start(now);
+      } catch (_) {}
+    },
+    cursor() { this.tone(720, 0.025, 'sine', 0.022); },
+    select() { this.tone(523, 0.045, 'triangle', 0.06); this.tone(784, 0.06, 'sine', 0.06, 0.04); },
+    cancel() { this.tone(360, 0.05, 'triangle', 0.05); this.tone(240, 0.07, 'sine', 0.05, 0.04); },
+    step() { this.tone(150, 0.04, 'triangle', 0.045, 0, 88); },
+    sword() { this.tone(1400, 0.08, 'sawtooth', 0.05, 0, 320); this.noise(0.07, 0.08, 0.02); },
+    spear() { this.tone(980, 0.09, 'triangle', 0.07, 0, 260); this.noise(0.08, 0.07, 0.03); },
+    heavy() { this.tone(220, 0.16, 'sawtooth', 0.09, 0, 55); this.noise(0.18, 0.12, 0.02); },
+    staff() { this.tone(420, 0.06, 'sine', 0.04, 0, 240); },
+    magic() { this.tone(660, 0.14, 'sine', 0.05, 0, 1320); this.tone(880, 0.18, 'triangle', 0.05, 0.08, 440); this.noise(0.24, 0.11, 0.2); this.tone(180, 0.22, 'sawtooth', 0.07, 0.2, 60); },
+    heal() { [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => this.tone(f, 0.24, 'sine', 0.06, i * 0.055)); },
+    explode() { this.noise(0.36, 0.15); this.tone(130, 0.3, 'sawtooth', 0.09, 0, 36); },
+    captureTick() { this.tone(440, 0.06, 'triangle', 0.06); this.tone(587, 0.07, 'triangle', 0.06, 0.08); },
+    captureDone() { [523, 659, 784, 1046].forEach((f, i) => this.tone(f, 0.12, 'triangle', 0.07, i * 0.07)); },
+    turnStart(isRed) { (isRed ? [392, 494, 587, 784] : [330, 392, 494, 659]).forEach((f, i) => this.tone(f, 0.11, 'triangle', 0.055, i * 0.075)); },
+    victory() { [523, 659, 784, 1046, 1318].forEach((f, i) => this.tone(f, 0.18, 'triangle', 0.075, i * 0.12)); },
+    defeat() { [392, 349, 311, 261].forEach((f, i) => this.tone(f, 0.22, 'sawtooth', 0.06, i * 0.18)); }
+  };
+
+  // =========================================================================
+  // 3. EXTERNAL IMAGE ASSET LOADER (assets/units & assets/terrain)
+  // =========================================================================
+  function pxRect(c, x, y, w, h, color) {
+    c.fillStyle = color;
+    c.fillRect(Math.floor(x), Math.floor(y), Math.floor(w), Math.floor(h));
+  }
+
+  function getTeamBadgePalette(team) {
+    if (team === TEAM.RED) return { dark: '#5e1118', ring: '#dc2626', bg: 'rgba(185, 28, 28, 0.30)' };
+    return { dark: '#172554', ring: '#3b82f6', bg: 'rgba(29, 78, 216, 0.30)' };
+  }
+
+  const unitImages = new Map();
+  const terrainImages = new Map();
+
+  function loadImage(src) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = () => reject(new Error(`画像を読み込めませんでした: ${src}`));
+      img.src = src;
+    });
+  }
+
+  async function preloadAssets() {
+    const tasks = [];
+    for (const type of UNIT_ORDER) {
+      for (const [team, suffix] of [[TEAM.RED, 'red'], [TEAM.BLUE, 'blue']]) {
+        const src = `./assets/units/${type}_${suffix}.png`;
+        tasks.push(loadImage(src).then(img => unitImages.set(`${type}_${team}`, img)));
+      }
+    }
+    const terrainKeys = [
+      'plain', 'forest', 'mountain', 'road', 'river', 'bridge',
+      'city_neutral', 'city_red', 'city_blue',
+      'factory_neutral', 'factory_red', 'factory_blue',
+      'hq_neutral', 'hq_red', 'hq_blue'
+    ];
+    for (const key of terrainKeys) {
+      const src = `./assets/terrain/${key}.png`;
+      tasks.push(loadImage(src).then(img => terrainImages.set(key, img)));
+    }
+    await Promise.all(tasks);
+  }
+
+  function getUnitSprite(type, team) {
+    return unitImages.get(`${type}_${team}`);
+  }
+
+  function getTerrainSprite(tile) {
+    const t = tile.terrain;
+    if (!t.capturable) return terrainImages.get(t.key);
+    const ownerSuffix = tile.owner === TEAM.RED ? 'red' : (tile.owner === TEAM.BLUE ? 'blue' : 'neutral');
+    return terrainImages.get(`${t.key}_${ownerSuffix}`);
+  }
+
+  // =========================================================================
+  // 4. MAIN INITIALIZATION
+  // =========================================================================
+  async function init() {
+    try {
+      await preloadAssets();
+
+      const el = (id) => document.getElementById(id);
+      const stageEl = el('stage');
+      const canvas = el('gameCanvas');
+      const ctx = canvas.getContext('2d');
+      const minimapCanvas = el('minimapCanvas');
+      const mmCtx = minimapCanvas.getContext('2d');
+      const railMinimapCanvas = el('railMinimapCanvas');
+      const railMmCtx = railMinimapCanvas.getContext('2d');
+      const terrainPrevCtx = el('terrainPreview').getContext('2d');
+      const unitPrevCtx = el('unitPreview').getContext('2d');
+      const railTerrainPrevCtx = el('railTerrainPreview').getContext('2d');
+      const railUnitPrevCtx = el('railUnitPreview').getContext('2d');
+
+      const STATE = {
+        IDLE: 'IDLE', UNIT_SELECTED: 'UNIT_SELECTED', ACTION_MENU: 'ACTION_MENU',
+        TARGET_SELECT: 'TARGET_SELECT', ANIMATING: 'ANIMATING', AI_TURN: 'AI_TURN', GAME_OVER: 'GAME_OVER'
+      };
+
+      let state = STATE.IDLE;
+      let sessionToken = 1;
+      let currentMapIndex = 0, mapCols = 16, mapRows = 12;
+      let day = 1, turn = TEAM.RED;
+      let funds = { [TEAM.RED]: 3000, [TEAM.BLUE]: 3000 };
+      let stats = { kills: 0, losses: 0 };
+      let aiSpeed = 1;
+      let gameOverInfo = null;
+      let grid = [], units = [], nextUnitId = 1;
+
+      const camera = { x: 0, y: 0, zoom: 1.0, targetX: 0, targetY: 0, isFollowing: false };
+      let viewW = 800, viewH = 540;
+      const keysPressed = new Set();
+
+      const activePointers = new Map();
+      let gestureMode = 'none', dragMoved = false;
+      let dragStart = { x: 0, y: 0, camX: 0, camY: 0 };
+      let pinchStart = { dist: 1, zoom: 1, worldX: 0, worldY: 0 };
+
+      let hoverTile = { x: 2, y: 2 };
+      let selectedUnit = null, origPos = null;
+      let reachableMap = new Map(), targetableTiles = [], pendingAttackTarget = null;
+      let activeFactory = null, factoryOpenedAt = 0;
+      let effects = [], shakeTime = 0, animTime = 0;
+      let toastTimer = null, confirmCallback = null;
+      let layoutMode = 'auto', immersiveFallback = false;
+
+      function showToast(msg) {
+        const t = el('toast'); t.textContent = msg; t.classList.remove('hidden');
+        clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.add('hidden'), 2200);
+      }
+
+      function openConfirm(title, message, onOk) {
+        el('confirmTitle').textContent = title; el('confirmMessage').textContent = message;
+        confirmCallback = onOk; el('confirmModal').classList.remove('hidden');
+      }
+
+      function isFullscreenActive() { return !!(document.fullscreenElement || document.webkitFullscreenElement) || immersiveFallback; }
+      function updateFullscreenButtons() {
+        const active = isFullscreenActive();
+        el('fsBtnHdr').textContent = active ? '✕' : '⛶';
+        el('fsBtnRail').textContent = active ? '✕' : '⛶';
+        el('fsBtnMenu').textContent = active ? '✕ 全画面解除' : '⛶ 全画面表示';
+      }
+
+      async function toggleFullscreen() {
+        SFX.select();
+        const docEl = document.documentElement;
+        const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+        if (fsEl) {
+          try { if (document.exitFullscreen) await document.exitFullscreen(); else if (document.webkitExitFullscreen) document.webkitExitFullscreen(); } catch (_) {}
+          immersiveFallback = false; document.body.classList.remove('immersive-fallback');
+          updateFullscreenButtons(); resizeViewport(); return;
+        }
+        if (immersiveFallback) {
+          immersiveFallback = false; document.body.classList.remove('immersive-fallback');
+          updateFullscreenButtons(); resizeViewport(); showToast('没入モードを解除しました'); return;
+        }
+        const req = docEl.requestFullscreen || docEl.webkitRequestFullscreen;
+        if (typeof req === 'function') {
+          try { await req.call(docEl); updateFullscreenButtons(); resizeViewport(); return; } catch (_) {}
+        }
+        immersiveFallback = true; document.body.classList.add('immersive-fallback');
+        updateFullscreenButtons(); resizeViewport(); showToast('疑似没入モードに切替ました');
+      }
+
+      function shouldUseLandscapeLayout() {
+        if (layoutMode === 'landscape') return true;
+        if (layoutMode === 'portrait') return false;
+        const w = window.innerWidth, h = window.innerHeight;
+        return (w > h) && (h <= 600 || (w / Math.max(1, h) >= 1.35 && h <= 680));
+      }
+
+      function applyLayoutMode() {
+        document.body.classList.toggle('layout-landscape', shouldUseLandscapeLayout());
+        el('layoutModeBtn').textContent = { auto: '📱 UI: 自動', portrait: '📱 UI: 縦持ち', landscape: '📱 UI: 横持ち左右' }[layoutMode];
+        resizeViewport(); updateContextUI();
+      }
+
+      function getMinZoom() {
+        const ww = mapCols * TILE_SIZE, wh = mapRows * TILE_SIZE;
+        return Math.max(0.42, Math.min(viewW / ww, viewH / wh) * 0.92);
+      }
+
+      function clampCamera() {
+        const ww = mapCols * TILE_SIZE, wh = mapRows * TILE_SIZE;
+        const visW = viewW / camera.zoom, visH = viewH / camera.zoom;
+        const isLand = document.body.classList.contains('layout-landscape');
+        const marginX = 64, marginTop = 64, marginBottom = isLand ? 64 : 132;
+        if (visW >= ww + marginX * 2) camera.x = -(visW - ww) / 2;
+        else camera.x = Math.max(-marginX, Math.min(ww - visW + marginX, camera.x));
+        if (visH >= wh + marginTop + marginBottom) camera.y = -(visH - wh) / 2;
+        else camera.y = Math.max(-marginTop, Math.min(wh - visH + marginBottom, camera.y));
+      }
+
+      function setZoom(newZoom, pivotSX = viewW / 2, pivotSY = viewH / 2) {
+        const oldZ = camera.zoom, nextZ = Math.max(getMinZoom(), Math.min(1.65, newZoom));
+        if (nextZ === oldZ) return;
+        const wx = camera.x + pivotSX / oldZ, wy = camera.y + pivotSY / oldZ;
+        camera.zoom = nextZ; camera.x = wx - pivotSX / nextZ; camera.y = wy - pivotSY / nextZ;
+        camera.isFollowing = false; clampCamera();
+      }
+
+      function fitMapToView() {
+        const ww = mapCols * TILE_SIZE, wh = mapRows * TILE_SIZE;
+        const isLand = document.body.classList.contains('layout-landscape');
+        camera.zoom = Math.max(0.42, Math.min((viewW - 24) / ww, (viewH - (isLand ? 24 : 110)) / wh));
+        camera.x = -(viewW / camera.zoom - ww) / 2;
+        camera.y = -(viewH / camera.zoom - wh) / 2 + (isLand ? 0 : 20);
+        camera.isFollowing = false; clampCamera();
+      }
+
+      function focusCameraOnTile(tx, ty, smooth = true) {
+        const targetX = (tx + 0.5) * TILE_SIZE - (viewW / camera.zoom) / 2;
+        const targetY = (ty + 0.5) * TILE_SIZE - (viewH / camera.zoom) / 2;
+        if (smooth) { camera.targetX = targetX; camera.targetY = targetY; camera.isFollowing = true; }
+        else { camera.x = targetX; camera.y = targetY; camera.isFollowing = false; clampCamera(); }
+      }
+
+      function screenToTile(clientX, clientY) {
+        const rect = canvas.getBoundingClientRect();
+        const tx = Math.floor((camera.x + (clientX - rect.left) / camera.zoom) / TILE_SIZE);
+        const ty = Math.floor((camera.y + (clientY - rect.top) / camera.zoom) / TILE_SIZE);
+        if (tx < 0 || tx >= mapCols || ty < 0 || ty >= mapRows) return null;
+        return { x: tx, y: ty };
+      }
+
+      function resizeViewport() {
+        viewW = Math.max(240, Math.floor(stageEl.clientWidth));
+        viewH = Math.max(200, Math.floor(stageEl.clientHeight));
+        const dpr = window.devicePixelRatio || 1;
+        canvas.width = Math.floor(viewW * dpr); canvas.height = Math.floor(viewH * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.imageSmoothingEnabled = false;
+        clampCamera();
+      }
+
+      function getUnitAt(x, y) { return units.find(u => u.x === x && u.y === y && u.hp > 0) || null; }
+      function dispHp(hp) { return Math.max(1, Math.ceil(hp / 10)); }
+      function manhattan(x1, y1, x2, y2) { return Math.abs(x1 - x2) + Math.abs(y1 - y2); }
+      function isAdjacent8(x1, y1, x2, y2) { return Math.max(Math.abs(x1 - x2), Math.abs(y1 - y2)) === 1; }
+      function countProperties(team) {
+        let c = 0;
+        for (let y = 0; y < mapRows; y++) for (let x = 0; x < mapCols; x++)
+          if (grid[y][x].owner === team && grid[y][x].terrain.income > 0) c++;
+        return c;
+      }
+      function getIncome(team) { return countProperties(team) * 1000; }
+
+      function computeReachable(unit) {
+        const def = UNIT_TYPES[unit.type], result = new Map();
+        result.set(`${unit.x},${unit.y}`, { x: unit.x, y: unit.y, cost: 0, parent: null });
+        const queue = [{ x: unit.x, y: unit.y, cost: 0 }];
+        const dirs = [[1,0],[-1,0],[0,1],[0,-1]];
+        while (queue.length > 0) {
+          queue.sort((a, b) => a.cost - b.cost);
+          const cur = queue.shift(), curKey = `${cur.x},${cur.y}`;
+          if (cur.cost > result.get(curKey).cost) continue;
+          for (const [dx, dy] of dirs) {
+            const nx = cur.x + dx, ny = cur.y + dy;
+            if (nx < 0 || nx >= mapCols || ny < 0 || ny >= mapRows) continue;
+            const occ = getUnitAt(nx, ny);
+            if (occ && occ.team !== unit.team) continue;
+            const moveCost = grid[ny][nx].terrain.cost[def.moveType];
+            if (moveCost >= 99) continue;
+            const newCost = cur.cost + moveCost;
+            if (newCost > def.move) continue;
+            const nKey = `${nx},${ny}`;
+            if (!result.has(nKey) || newCost < result.get(nKey).cost) {
+              result.set(nKey, { x: nx, y: ny, cost: newCost, parent: curKey });
+              queue.push({ x: nx, y: ny, cost: newCost });
+            }
+          }
+        }
+        return result;
+      }
+
+      function reconstructPath(reachMap, tx, ty) {
+        const path = [];
+        let key = `${tx},${ty}`;
+        while (key && reachMap.has(key)) {
+          const node = reachMap.get(key);
+          path.unshift({ x: node.x, y: node.y }); key = node.parent;
+        }
+        return path;
+      }
+
+      function getAttackableEnemies(unit, moved) {
+        const def = UNIT_TYPES[unit.type];
+        if (def.indirect && moved) return [];
+        const list = [];
+        for (const enemy of units) {
+          if (enemy.team === unit.team || enemy.hp <= 0) continue;
+          const d = manhattan(unit.x, unit.y, enemy.x, enemy.y);
+          if (d >= def.minRange && d <= def.maxRange) list.push({ x: enemy.x, y: enemy.y, unit: enemy });
+        }
+        return list;
+      }
+
+      function calcDamage(attacker, defender, includeVariance = false, customAtkHp = null) {
+        const base = (BASE_DAMAGE[attacker.type] && BASE_DAMAGE[attacker.type][defender.type]) || 0;
+        const atkD = dispHp(customAtkHp !== null ? customAtkHp : attacker.hp);
+        const defD = dispHp(defender.hp);
+        const defStars = grid[defender.y][defender.x].terrain.def;
+        let raw = base * (atkD / 10) * (1 - defStars * 0.1 * (defD / 10));
+        if (includeVariance && raw > 0) raw += UNIT_TYPES[attacker.type].healer ? (Math.random() * 2 - 1) : (Math.random() * 8 - 3);
+        return Math.max(0, Math.min(100, Math.round(raw)));
+      }
+
+      function canCounter(attacker, defender) {
+        if (UNIT_TYPES[attacker.type].indirect || UNIT_TYPES[defender.type].indirect) return false;
+        return manhattan(attacker.x, attacker.y, defender.x, defender.y) === 1;
+      }
+
+      function updateHUD() {
+        el('dayDisplay').textContent = `DAY ${day}`; el('railDayDisplay').textContent = `DAY ${day}`;
+        const dotCls = `team-dot ${turn === TEAM.RED ? 'dot-red' : 'dot-blue'}`;
+        el('turnDot').className = dotCls; el('railTurnDot').className = dotCls;
+        el('railTurnLabel').textContent = turn === TEAM.RED ? 'CRIMSON' : 'AZURE';
+        el('railTurnLabel').style.color = turn === TEAM.RED ? '#f87171' : '#60a5fa';
+        const fTxt = `💰 ${funds[TEAM.RED].toLocaleString()}G`;
+        el('fundsDisplay').textContent = fTxt; el('railFundsDisplay').textContent = fTxt;
+        const rN = units.filter(u => u.team === TEAM.RED && u.hp > 0).length;
+        const bN = units.filter(u => u.team === TEAM.BLUE && u.hp > 0).length;
+        el('redCount').textContent = rN; el('blueCount').textContent = bN;
+        el('railRedCount').textContent = rN; el('railBlueCount').textContent = bN;
+        const dis = (turn !== TEAM.RED || state === STATE.GAME_OVER || state === STATE.ANIMATING);
+        el('endTurnBtn').disabled = dis; el('railEndTurnBtn').disabled = dis;
+      }
+
+      function updateContextUI() {
+        const isIdle = (state === STATE.IDLE || state === STATE.UNIT_SELECTED);
+        const isAction = (state === STATE.ACTION_MENU), isTarget = (state === STATE.TARGET_SELECT);
+        const canCap = isAction && selectedUnit && UNIT_TYPES[selectedUnit.type].canCapture &&
+          grid[selectedUnit.y][selectedUnit.x].terrain.capturable && grid[selectedUnit.y][selectedUnit.x].owner !== TEAM.RED;
+        el('idleBar').classList.toggle('hidden', !isIdle);
+        el('nextUnitBtn').classList.toggle('hidden', turn !== TEAM.RED);
+        el('cancelSelectBtn').classList.toggle('hidden', state !== STATE.UNIT_SELECTED);
+        el('actionBar').classList.toggle('hidden', !isAction);
+        el('btnAttack').classList.toggle('hidden', !isAction || targetableTiles.length === 0);
+        el('btnCapture').classList.toggle('hidden', !canCap);
+        el('combatConfirmBar').classList.toggle('hidden', !isTarget);
+        el('infoChip').classList.toggle('hidden', isTarget);
+        el('railNextUnitBtn').classList.toggle('hidden', !isIdle || turn !== TEAM.RED);
+        el('railBtnAttack').classList.toggle('hidden', !isAction || targetableTiles.length === 0);
+        el('railBtnConfirmAttack').classList.toggle('hidden', !isTarget || !pendingAttackTarget);
+        el('railBtnCapture').classList.toggle('hidden', !canCap);
+        el('railBtnWait').classList.toggle('hidden', !isAction);
+        el('railBtnCancel').classList.toggle('hidden', !(state === STATE.UNIT_SELECTED || isAction || isTarget));
+        el('railNormalInfo').classList.toggle('hidden', isTarget);
+        el('railForecastBox').classList.toggle('hidden', !isTarget);
+        let guide = '自軍部隊か兵舎をタップ';
+        if (state === STATE.AI_TURN) guide = '蒼穹帝国が思考中...';
+        else if (state === STATE.UNIT_SELECTED) guide = '移動先の青マスをタップ';
+        else if (isAction) guide = '行動を選択';
+        else if (isTarget) guide = '敵を再タップか実行で攻撃';
+        el('railGuideText').textContent = guide;
+      }
+
+      function addLog(msg, color = '#e7e0d2') {
+        const log = el('battleLog'), div = document.createElement('div');
+        div.style.color = color; div.textContent = msg; log.prepend(div);
+        while (log.children.length > 40) log.removeChild(log.lastChild);
+      }
+
+      function showTurnBanner(team, dayNum) {
+        const banner = el('turnBanner'), box = el('turnBannerBox');
+        el('turnBannerDay').textContent = `DAY ${dayNum}`;
+        el('turnBannerText').textContent = team === TEAM.RED ? '紅蓮王国' : '蒼穹帝国';
+        el('turnBannerSub').textContent = team === TEAM.RED ? 'CRIMSON CROWN' : 'AZURE CREST';
+        box.style.background = team === TEAM.RED ? 'rgba(127, 29, 29, 0.95)' : 'rgba(30, 58, 138, 0.95)';
+        box.style.borderColor = team === TEAM.RED ? '#fcd34d' : '#cbd5e1';
+        box.style.color = '#ffffff'; box.className = 'banner-anim';
+        banner.classList.remove('hidden'); setTimeout(() => banner.classList.add('hidden'), 1300);
+      }
+
+      function updateInspector(x, y) {
+        if (!grid[y] || !grid[y][x]) return;
+        const tile = grid[y][x];
+        const stars = tile.terrain.def > 0 ? '★'.repeat(tile.terrain.def) : '★0';
+        const titleHtml = `${tile.terrain.name} <span style="color:#fcd34d;">${stars}</span>`;
+        el('chipTerrainTitle').innerHTML = titleHtml; el('railTerrainTitle').innerHTML = titleHtml;
+        const ownerNames = { [TEAM.NEUTRAL]: '中立', [TEAM.RED]: '紅蓮', [TEAM.BLUE]: '蒼穹' };
+        let sub = `(${x + 1},${y + 1})`;
+        if (tile.terrain.capturable) {
+          sub += ` ${ownerNames[tile.owner]}`;
+          if (tile.captureHp < 20) sub += ` 耐久${tile.captureHp}`;
+        }
+        el('chipTerrainSub').textContent = sub; el('railTerrainSub').textContent = sub;
+        const tImg = getTerrainSprite(tile);
+        for (const [pCtx, sz] of [[terrainPrevCtx, 48], [railTerrainPrevCtx, 36]]) {
+          pCtx.imageSmoothingEnabled = false; pCtx.clearRect(0, 0, sz, sz);
+          if (tImg) pCtx.drawImage(tImg, 0, 0, sz, sz);
+        }
+        const u = getUnitAt(x, y);
+        if (!u) { el('chipUnitWrap').classList.add('hidden'); el('railUnitWrap').classList.add('hidden'); }
+        else {
+          const def = UNIT_TYPES[u.type];
+          el('chipUnitWrap').classList.remove('hidden'); el('railUnitWrap').classList.remove('hidden');
+          const hpCol = u.hp > 50 ? '#4ade80' : (u.hp > 25 ? '#fcd34d' : '#f87171');
+          const uTitle = `${u.team === TEAM.RED ? '紅' : '蒼'}${def.name} <span style="color:${hpCol};">HP${dispHp(u.hp)}</span>`;
+          const uSub = `移${def.move} 射${def.minRange === def.maxRange ? def.minRange : def.minRange + '-' + def.maxRange}${def.healer ? ' ✦癒+2' : ''} ${u.acted ? '✓済' : '●可'}`;
+          el('chipUnitTitle').innerHTML = uTitle; el('railUnitTitle').innerHTML = uTitle;
+          el('chipUnitSub').textContent = uSub; el('railUnitSub').textContent = uSub;
+          const spr = getUnitSprite(u.type, u.team);
+          unitPrevCtx.imageSmoothingEnabled = false; unitPrevCtx.clearRect(0, 0, 48, 48);
+          if (spr) unitPrevCtx.drawImage(spr, 0, 0, 48, 48);
+          railUnitPrevCtx.imageSmoothingEnabled = false; railUnitPrevCtx.clearRect(0, 0, 36, 36);
+          if (spr) railUnitPrevCtx.drawImage(spr, 0, 0, 36, 36);
+        }
+      }
+
+      // ---- Save & Load ----
+      function buildSavePayload() {
+        return {
+          v: 1, savedAt: Date.now(), mapIndex: currentMapIndex, mapName: (MAPS[currentMapIndex] && MAPS[currentMapIndex].name) || 'MAP',
+          day, turn, funds: { [TEAM.RED]: funds[TEAM.RED], [TEAM.BLUE]: funds[TEAM.BLUE] }, stats: { ...stats },
+          aiSpeed, muted: SFX.muted, gameOverInfo, nextUnitId,
+          grid: grid.map(row => row.map(t => [t.terrain.id, t.owner, t.captureHp])),
+          units: units.filter(u => u.hp > 0).map(u => ({ id: u.id, team: u.team, type: u.type, x: u.x, y: u.y, hp: u.hp, acted: !!u.acted, capturing: !!u.capturing }))
+        };
+      }
+      function saveToSlot(slotKey, silent = false) {
+        try {
+          Storage.set(SAVE_PREFIX + slotKey, JSON.stringify(buildSavePayload()));
+          if (!silent) { SFX.select(); showToast(slotKey === 'auto' ? 'オートセーブしました' : `スロット ${slotKey} にセーブしました`); renderSaveSlots(); }
+          return true;
+        } catch (_) { if (!silent) showToast('セーブに失敗しました'); return false; }
+      }
+      function readSlot(slotKey) {
+        try { const raw = Storage.get(SAVE_PREFIX + slotKey); if (!raw) return null; const p = JSON.parse(raw); return (p && Array.isArray(p.grid) && Array.isArray(p.units)) ? p : null; }
+        catch (_) { return null; }
+      }
+      function applySavePayload(data) {
+        if (!data || !Array.isArray(data.grid) || !Array.isArray(data.units)) { showToast('無効なセーブデータです'); return false; }
+        sessionToken++; selectedUnit = null; origPos = null; reachableMap.clear(); targetableTiles = []; pendingAttackTarget = null;
+        activeFactory = null; effects = []; shakeTime = 0;
+        currentMapIndex = (typeof data.mapIndex === 'number' && MAPS[data.mapIndex]) ? data.mapIndex : 0;
+        mapRows = data.grid.length; mapCols = data.grid[0] ? data.grid[0].length : 16;
+        day = data.day || 1; turn = data.turn || TEAM.RED;
+        funds = { [TEAM.RED]: (data.funds && typeof data.funds[TEAM.RED] === 'number') ? data.funds[TEAM.RED] : 3000, [TEAM.BLUE]: (data.funds && typeof data.funds[TEAM.BLUE] === 'number') ? data.funds[TEAM.BLUE] : 3000 };
+        stats = data.stats ? { kills: data.stats.kills || 0, losses: data.stats.losses || 0 } : { kills: 0, losses: 0 };
+        aiSpeed = data.aiSpeed === 2 ? 2 : 1; SFX.muted = !!data.muted; gameOverInfo = data.gameOverInfo || null; nextUnitId = data.nextUnitId || 100;
+        grid = data.grid.map(row => row.map(cell => ({ terrain: TERRAIN_BY_ID[cell[0]] || TERRAIN.PLAIN, owner: cell[1] || TEAM.NEUTRAL, captureHp: typeof cell[2] === 'number' ? cell[2] : 20 })));
+        units = data.units.map(u => ({ id: u.id || nextUnitId++, team: u.team, type: UNIT_TYPES[u.type] ? u.type : 'SOLDIER', x: u.x, y: u.y, drawX: u.x * TILE_SIZE, drawY: u.y * TILE_SIZE, hp: u.hp, acted: !!u.acted, capturing: !!u.capturing }));
+        el('mapSelect').value = String(currentMapIndex); el('speedBtn').textContent = `⚡ AI速度: ${aiSpeed}x`;
+        el('muteBtn').textContent = SFX.muted ? '♪ 効果音: OFF' : '♪ 効果音: ON'; el('railMuteBtn').textContent = SFX.muted ? '🔇' : '♪';
+        el('factoryModal').classList.add('hidden'); el('gameOverModal').classList.add('hidden');
+        resizeViewport();
+        const focusU = units.find(u => u.team === TEAM.RED) || units[0];
+        camera.zoom = Math.max(getMinZoom(), 0.85);
+        if (focusU) focusCameraOnTile(focusU.x, focusU.y, false); else fitMapToView();
+        if (gameOverInfo) { state = STATE.GAME_OVER; triggerGameOver(gameOverInfo.won, gameOverInfo.reason, true); }
+        else if (turn === TEAM.BLUE) { state = STATE.AI_TURN; const tok = sessionToken; setTimeout(() => { if (tok === sessionToken && state === STATE.AI_TURN) runCpuTurn(tok); }, 500); }
+        else state = STATE.IDLE;
+        updateHUD(); updateContextUI(); updateInspector(hoverTile.x, hoverTile.y);
+        addLog(`💾 戦況データをロードしました (DAY ${day})`, '#fcd34d'); showToast(`DAY ${day} のデータをロードしました`);
+        return true;
+      }
+      function formatDate(ts) { const d = new Date(ts), p = n => String(n).padStart(2, '0'); return `${d.getMonth() + 1}/${d.getDate()} ${p(d.getHours())}:${p(d.getMinutes())}`; }
+      function renderSaveSlots() {
+        const list = el('slotList'); list.innerHTML = '';
+        for (const s of [{ key: 'auto', label: '🔄 オートセーブ', isAuto: true }, { key: '1', label: '💾 SLOT 1', isAuto: false }, { key: '2', label: '💾 SLOT 2', isAuto: false }, { key: '3', label: '💾 SLOT 3', isAuto: false }]) {
+          const data = readSlot(s.key), card = document.createElement('div');
+          card.className = `slot-card ${s.isAuto ? 'auto' : ''}`;
+          const rN = data ? data.units.filter(u => u.team === TEAM.RED).length : 0;
+          const bN = data ? data.units.filter(u => u.team === TEAM.BLUE).length : 0;
+          const rG = data && data.funds ? (data.funds[TEAM.RED] || 0).toLocaleString() : '0';
+          card.innerHTML = `<div class="slot-head"><span class="slot-name">${s.label}</span><span class="slot-date mono">${data ? formatDate(data.savedAt) : '空き'}</span></div><div class="slot-meta mono">${data ? `${data.mapName} | DAY ${data.day} | 紅${rN}/蒼${bN} | 💰${rG}G` : '<span style="color:#6b5b3e;">保存データなし</span>'}</div>`;
+          const actions = document.createElement('div'); actions.className = 'slot-actions';
+          if (!s.isAuto) {
+            const sb = document.createElement('button'); sb.className = 'btn btn-gold slot-btn'; sb.textContent = 'セーブ';
+            sb.addEventListener('click', () => data ? openConfirm('上書き確認', `${s.label} に上書きセーブしますか？`, () => saveToSlot(s.key)) : saveToSlot(s.key));
+            actions.appendChild(sb);
+          }
+          const lb = document.createElement('button'); lb.className = 'btn btn-blue slot-btn'; lb.textContent = 'ロード'; lb.disabled = !data;
+          lb.addEventListener('click', () => { if (!data) return; el('saveLoadModal').classList.add('hidden'); el('menuModal').classList.add('hidden'); SFX.select(); applySavePayload(data); });
+          actions.appendChild(lb);
+          const db = document.createElement('button'); db.className = 'btn btn-dark slot-btn'; db.style.flex = '0.55'; db.textContent = '削除'; db.disabled = !data;
+          db.addEventListener('click', () => openConfirm('削除確認', `${s.label} を削除しますか？`, () => { Storage.remove(SAVE_PREFIX + s.key); renderSaveSlots(); showToast(`${s.label} を削除しました`); }));
+          actions.appendChild(db); card.appendChild(actions); list.appendChild(card);
+        }
+      }
+
+      function loadMap(idx) {
+        sessionToken++; currentMapIndex = idx;
+        const mapDef = MAPS[idx] || MAPS[0];
+        mapCols = mapDef.cols; mapRows = mapDef.rows;
+        grid = []; units = []; nextUnitId = 1; day = 1; turn = TEAM.RED;
+        funds = { [TEAM.RED]: 3000, [TEAM.BLUE]: 3000 }; stats = { kills: 0, losses: 0 };
+        gameOverInfo = null; effects = []; selectedUnit = null; origPos = null;
+        reachableMap.clear(); targetableTiles = []; pendingAttackTarget = null; activeFactory = null;
+        state = STATE.IDLE;
+        el('factoryModal').classList.add('hidden'); el('gameOverModal').classList.add('hidden'); el('battleLog').innerHTML = '';
+        for (let y = 0; y < mapRows; y++) {
+          const row = [];
+          for (let x = 0; x < mapCols; x++) {
+            const ch = (mapDef.grid[y] && mapDef.grid[y][x]) || '.';
+            let terrain = TERRAIN.PLAIN, owner = TEAM.NEUTRAL;
+            switch (ch) {
+              case 'F': terrain = TERRAIN.FOREST; break; case 'M': terrain = TERRAIN.MOUNTAIN; break;
+              case 'R': terrain = TERRAIN.ROAD; break; case 'W': terrain = TERRAIN.RIVER; break;
+              case 'B': terrain = TERRAIN.BRIDGE; break; case 'C': terrain = TERRAIN.CITY; break;
+              case 'c': terrain = TERRAIN.CITY; owner = TEAM.RED; break; case 'k': terrain = TERRAIN.CITY; owner = TEAM.BLUE; break;
+              case 'P': terrain = TERRAIN.FACTORY; break; case 'p': terrain = TERRAIN.FACTORY; owner = TEAM.RED; break;
+              case 'q': terrain = TERRAIN.FACTORY; owner = TEAM.BLUE; break; case 'H': terrain = TERRAIN.HQ; owner = TEAM.RED; break;
+              case 'h': terrain = TERRAIN.HQ; owner = TEAM.BLUE; break;
+            }
+            row.push({ terrain, owner, captureHp: 20 });
+          }
+          grid.push(row);
+        }
+        for (const u of mapDef.units) units.push({ id: nextUnitId++, team: u.team, type: u.type, x: u.x, y: u.y, drawX: u.x * TILE_SIZE, drawY: u.y * TILE_SIZE, hp: 100, acted: false, capturing: false });
+        resizeViewport(); camera.zoom = Math.max(getMinZoom(), window.innerWidth < 640 ? 0.78 : 0.92);
+        focusCameraOnTile(3, 4, false); hoverTile = { x: 2, y: 2 };
+        addLog(`⚔ 開戦: 「${mapDef.name}」`, '#fcd34d');
+        updateHUD(); updateContextUI(); updateInspector(hoverTile.x, hoverTile.y);
+        showTurnBanner(TEAM.RED, day); saveToSlot('auto', true); SFX.turnStart(true);
+      }
+
+      const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+      async function animateMove(unit, path, tok) {
+        if (!path || path.length <= 1) { unit.drawX = unit.x * TILE_SIZE; unit.drawY = unit.y * TILE_SIZE; return; }
+        const stepMs = (turn === TEAM.BLUE && aiSpeed === 2) ? 42 : 76;
+        for (let i = 1; i < path.length; i++) {
+          if (tok !== sessionToken) return;
+          const from = path[i - 1], to = path[i]; SFX.step();
+          const start = performance.now();
+          await new Promise(resolve => {
+            function frame(now) {
+              if (tok !== sessionToken) { resolve(); return; }
+              const t = Math.min(1, (now - start) / stepMs);
+              unit.drawX = (from.x + (to.x - from.x) * t) * TILE_SIZE;
+              unit.drawY = (from.y + (to.y - from.y) * t) * TILE_SIZE;
+              if (t < 1) requestAnimationFrame(frame); else resolve();
+            }
+            requestAnimationFrame(frame);
+          });
+        }
+        if (tok !== sessionToken) return;
+        const last = path[path.length - 1]; unit.x = last.x; unit.y = last.y; unit.drawX = last.x * TILE_SIZE; unit.drawY = last.y * TILE_SIZE;
+      }
+
+      function spawnProjectile(fromUnit, toUnit) {
+        const w = UNIT_TYPES[fromUnit.type].weapon;
+        effects.push({ type: 'projectile', x1: fromUnit.x * TILE_SIZE + TILE_SIZE / 2, y1: fromUnit.y * TILE_SIZE + TILE_SIZE / 2, x2: toUnit.x * TILE_SIZE + TILE_SIZE / 2, y2: toUnit.y * TILE_SIZE + TILE_SIZE / 2, weapon: w, team: fromUnit.team, t: 0, dur: w === 'magic' ? 0.34 : 0.16 });
+      }
+      function spawnPopup(x, y, text, color = '#fcd34d') { effects.push({ type: 'popup', x: x * TILE_SIZE + TILE_SIZE / 2, y: y * TILE_SIZE + 14, text, color, t: 0, dur: 1.0 }); }
+      function spawnMagicBurst(x, y, team) {
+        const cx = x * TILE_SIZE + TILE_SIZE / 2, cy = y * TILE_SIZE + TILE_SIZE / 2;
+        const cols = team === TEAM.RED ? ['#fef08a', '#fb923c', '#ef4444', '#ffffff'] : ['#e0f2fe', '#38bdf8', '#a855f7', '#ffffff'];
+        for (let i = 0; i < 16; i++) {
+          const ang = Math.random() * Math.PI * 2, spd = 30 + Math.random() * 85;
+          effects.push({ type: 'particle', x: cx, y: cy, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, size: 4 + Math.floor(Math.random() * 5), color: cols[Math.floor(Math.random() * cols.length)], t: 0, dur: 0.42 + Math.random() * 0.22 });
+        }
+      }
+      function spawnHealEffect(x, y) {
+        const cx = x * TILE_SIZE + TILE_SIZE / 2, cy = y * TILE_SIZE + TILE_SIZE / 2;
+        effects.push({ type: 'healcross', x, y, t: 0, dur: 0.72 });
+        for (let i = 0; i < 12; i++) {
+          effects.push({ type: 'particle', x: cx + (Math.random() - 0.5) * 44, y: cy + 16, vx: (Math.random() - 0.5) * 14, vy: -(35 + Math.random() * 45), size: 4 + Math.floor(Math.random() * 3), color: ['#fef08a', '#fcd34d', '#4ade80', '#ffffff'][Math.floor(Math.random() * 4)], t: 0, dur: 0.55 + Math.random() * 0.25 });
+        }
+      }
+      function spawnExplosion(x, y) {
+        const cx = x * TILE_SIZE + TILE_SIZE / 2, cy = y * TILE_SIZE + TILE_SIZE / 2;
+        for (let i = 0; i < 18; i++) {
+          const ang = Math.random() * Math.PI * 2, spd = 35 + Math.random() * 95;
+          effects.push({ type: 'particle', x: cx, y: cy, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, size: 4 + Math.floor(Math.random() * 6), color: ['#fef08a', '#fb923c', '#ef4444', '#ffffff'][Math.floor(Math.random() * 4)], t: 0, dur: 0.45 + Math.random() * 0.25 });
+        }
+      }
+      function playWeaponSfx(w) { if (w === 'sword') SFX.sword(); else if (w === 'spear') SFX.spear(); else if (w === 'magic') SFX.magic(); else if (w === 'staff') SFX.staff(); else SFX.heavy(); }
+
+      async function executeCombat(attacker, defender, tok = sessionToken) {
+        const prevState = state; state = STATE.ANIMATING; updateContextUI();
+        const atkDef = UNIT_TYPES[attacker.type], defDef = UNIT_TYPES[defender.type];
+        const speedDiv = (turn === TEAM.BLUE && aiSpeed === 2) ? 1.6 : 1;
+        playWeaponSfx(atkDef.weapon); spawnProjectile(attacker, defender);
+        await sleep((atkDef.weapon === 'magic' ? 320 : 160) / speedDiv);
+        if (tok !== sessionToken) return;
+        const dmg = calcDamage(attacker, defender, true);
+        defender.hp = Math.max(0, defender.hp - dmg);
+        effects.push({ type: 'hitflash', x: defender.x, y: defender.y, t: 0, dur: 0.22 });
+        if (atkDef.weapon === 'magic') spawnMagicBurst(defender.x, defender.y, attacker.team);
+        spawnPopup(defender.x, defender.y, `-${dmg}%`, '#fcd34d');
+        if (atkDef.weapon === 'heavy' || atkDef.weapon === 'magic') shakeTime = 0.20;
+        addLog(`${attacker.team === TEAM.RED ? '紅' : '蒼'}${atkDef.name} → ${defender.team === TEAM.RED ? '紅' : '蒼'}${defDef.name} (${dmg}%)`, attacker.team === TEAM.RED ? '#f87171' : '#60a5fa');
+        if (defender.hp <= 0) {
+          SFX.explode(); spawnExplosion(defender.x, defender.y);
+          if (defender.capturing) grid[defender.y][defender.x].captureHp = 20;
+          if (defender.team === TEAM.BLUE) stats.kills++; else stats.losses++;
+          addLog(`💥 ${defender.team === TEAM.RED ? '紅' : '蒼'}${defDef.name} を撃破！`, '#fcd34d');
+          units = units.filter(u => u.hp > 0);
+          await sleep(340 / speedDiv);
+        } else {
+          await sleep(220 / speedDiv);
+          if (tok !== sessionToken) return;
+          if (canCounter(attacker, defender)) {
+            playWeaponSfx(defDef.weapon); spawnProjectile(defender, attacker);
+            await sleep(160 / speedDiv);
+            if (tok !== sessionToken) return;
+            const cDmg = calcDamage(defender, attacker, true);
+            attacker.hp = Math.max(0, attacker.hp - cDmg);
+            effects.push({ type: 'hitflash', x: attacker.x, y: attacker.y, t: 0, dur: 0.22 });
+            spawnPopup(attacker.x, attacker.y, `-${cDmg}%`, '#fb7185');
+            if (defDef.weapon === 'heavy') shakeTime = 0.16;
+            addLog(`↩ 反撃: ${defDef.name} → ${atkDef.name} (${cDmg}%)`, '#d6cfc2');
+            if (attacker.hp <= 0) {
+              SFX.explode(); spawnExplosion(attacker.x, attacker.y);
+              if (attacker.team === TEAM.BLUE) stats.kills++; else stats.losses++;
+              addLog(`💥 ${attacker.team === TEAM.RED ? '紅' : '蒼'}${atkDef.name} が撃破された`, '#f87171');
+              units = units.filter(u => u.hp > 0);
+              await sleep(320 / speedDiv);
+            }
+          }
+        }
+        if (tok !== sessionToken) return;
+        if (attacker.hp > 0) attacker.acted = true;
+        selectedUnit = null; origPos = null; reachableMap.clear(); targetableTiles = []; pendingAttackTarget = null;
+        updateHUD(); if (checkVictory()) return;
+        state = prevState === STATE.AI_TURN ? STATE.AI_TURN : STATE.IDLE; updateContextUI();
+      }
+
+      async function executeCapture(unit) {
+        const tile = grid[unit.y][unit.x];
+        tile.captureHp = Math.max(0, tile.captureHp - dispHp(unit.hp));
+        unit.capturing = true; unit.acted = true;
+        if (tile.captureHp <= 0) {
+          SFX.captureDone(); const prevOwner = tile.owner; tile.owner = unit.team; tile.captureHp = 20; unit.capturing = false;
+          spawnPopup(unit.x, unit.y, '占領完了!', '#4ade80');
+          addLog(`⚑ ${unit.team === TEAM.RED ? '紅蓮王国' : '蒼穹帝国'}が${tile.terrain.name}を制圧！`, '#4ade80');
+          if (tile.terrain === TERRAIN.HQ && prevOwner !== unit.team) {
+            updateHUD(); triggerGameOver(unit.team === TEAM.RED, unit.team === TEAM.RED ? '敵王城(HQ)を陥落させました！' : '自軍王城(HQ)が陥落しました…'); return;
+          }
+        } else {
+          SFX.captureTick(); spawnPopup(unit.x, unit.y, `占領 ${20 - tile.captureHp}/20`, '#fbbf24');
+          addLog(`⚑ ${tile.terrain.name}を制圧中 (残${tile.captureHp})`, '#fcd34d');
+        }
+        selectedUnit = null; origPos = null; reachableMap.clear(); targetableTiles = []; pendingAttackTarget = null;
+        updateHUD(); updateInspector(unit.x, unit.y);
+      }
+
+      function checkVictory() {
+        const r = units.filter(u => u.team === TEAM.RED && u.hp > 0).length;
+        const b = units.filter(u => u.team === TEAM.BLUE && u.hp > 0).length;
+        if (b === 0) { triggerGameOver(true, '蒼穹帝国軍を全滅させました！'); return true; }
+        if (r === 0) { triggerGameOver(false, '紅蓮王国軍が全滅しました…'); return true; }
+        return false;
+      }
+
+      function triggerGameOver(playerWon, reason, silent = false) {
+        state = STATE.GAME_OVER; gameOverInfo = { won: playerWon, reason };
+        updateHUD(); updateContextUI();
+        if (!silent) { if (playerWon) SFX.victory(); else SFX.defeat(); }
+        el('gameOverTitle').textContent = playerWon ? 'VICTORY!' : 'DEFEAT...';
+        el('gameOverTitle').style.color = playerWon ? '#fcd34d' : '#f87171';
+        el('gameOverReason').textContent = reason; el('statDays').textContent = day;
+        el('statProps').textContent = countProperties(TEAM.RED); el('statKills').textContent = stats.kills; el('statLosses').textContent = stats.losses;
+        el('gameOverModal').classList.remove('hidden');
+      }
+
+      function startTurnFor(team) {
+        const inc = getIncome(team); funds[team] += inc;
+        for (const u of units) {
+          if (u.team !== team || u.hp <= 0) continue;
+          u.acted = false; const tile = grid[u.y][u.x];
+          if (tile.owner === team && tile.terrain.capturable && u.hp < 100) {
+            const healAmt = Math.min(20, 100 - u.hp);
+            const repairCost = Math.floor((UNIT_TYPES[u.type].cost * healAmt) / 100);
+            if (funds[team] >= repairCost) { funds[team] -= repairCost; u.hp += healAmt; spawnPopup(u.x, u.y, `+${Math.ceil(healAmt / 10)} HP`, '#4ade80'); }
+          }
+        }
+        const saintesses = units.filter(u => u.team === team && u.hp > 0 && UNIT_TYPES[u.type].healer);
+        let anyHealed = false;
+        for (const s of saintesses) {
+          let healedCount = 0;
+          for (const ally of units) {
+            if (ally.team !== team || ally.hp <= 0 || ally.id === s.id) continue;
+            if (isAdjacent8(s.x, s.y, ally.x, ally.y) && ally.hp < 100) {
+              const before = ally.hp; ally.hp = Math.min(100, ally.hp + 20);
+              spawnHealEffect(ally.x, ally.y); spawnPopup(ally.x, ally.y, `+${Math.max(1, Math.ceil((ally.hp - before) / 10))} HP`, '#fef08a');
+              healedCount++; anyHealed = true;
+            }
+          }
+          if (healedCount > 0) { spawnHealEffect(s.x, s.y); addLog(`✦ ${team === TEAM.RED ? '紅蓮' : '蒼穹'}の聖女が周囲の味方${healedCount}部隊のHPを2回復！`, '#fef08a'); }
+        }
+        if (anyHealed) SFX.heal();
+        addLog(`DAY ${day} — ${team === TEAM.RED ? '紅蓮王国' : '蒼穹帝国'} (+${inc.toLocaleString()}G)`, team === TEAM.RED ? '#f87171' : '#60a5fa');
+      }
+
+      async function endTurn() {
+        if (state === STATE.GAME_OVER || state === STATE.ANIMATING) return;
+        if (turn === TEAM.RED && state !== STATE.IDLE && state !== STATE.UNIT_SELECTED) cancelCurrentAction();
+        selectedUnit = null; origPos = null; reachableMap.clear(); targetableTiles = []; pendingAttackTarget = null;
+        const tok = sessionToken;
+        if (turn === TEAM.RED) {
+          turn = TEAM.BLUE; startTurnFor(TEAM.BLUE); state = STATE.AI_TURN; updateHUD(); updateContextUI();
+          showTurnBanner(TEAM.BLUE, day); SFX.turnStart(false); await sleep(aiSpeed === 2 ? 780 : 1180);
+          if (tok === sessionToken && state === STATE.AI_TURN) await runCpuTurn(tok);
+        } else {
+          turn = TEAM.RED; day++; startTurnFor(TEAM.RED); state = STATE.IDLE; updateHUD(); updateContextUI();
+          showTurnBanner(TEAM.RED, day); SFX.turnStart(true); saveToSlot('auto', true);
+        }
+      }
+
+      async function runCpuTurn(tok) {
+        const delay = (ms) => sleep(aiSpeed === 2 ? Math.floor(ms / 2) : ms);
+        const priority = { SOLDIER: 1, LANCER: 2, WIZARD: 3, PALADIN: 4, KNIGHT: 5, CAVALRY: 6, SAINTESS: 7 };
+        const cpuUnits = units.filter(u => u.team === TEAM.BLUE && u.hp > 0).sort((a, b) => priority[a.type] - priority[b.type]);
+        for (const u of cpuUnits) {
+          if (tok !== sessionToken || state !== STATE.AI_TURN || u.hp <= 0) return;
+          const reach = computeReachable(u), def = UNIT_TYPES[u.type];
+          let bestAction = null, bestScore = -99999;
+          for (const node of reach.values()) {
+            const occ = getUnitAt(node.x, node.y); if (occ && occ.id !== u.id) continue;
+            const moved = (node.x !== u.x || node.y !== u.y), tile = grid[node.y][node.x];
+            if (def.healer) {
+              let healScore = tile.terrain.def * 8, minEnemyDist = 999;
+              for (const enemy of units) { if (enemy.team !== TEAM.RED || enemy.hp <= 0) continue; minEnemyDist = Math.min(minEnemyDist, manhattan(node.x, node.y, enemy.x, enemy.y)); }
+              if (minEnemyDist <= 1) healScore -= 120; else if (minEnemyDist === 2) healScore -= 35;
+              let woundedAdj = 0, allyAdj = 0;
+              for (const ally of units) {
+                if (ally.team !== TEAM.BLUE || ally.hp <= 0 || ally.id === u.id) continue;
+                if (isAdjacent8(node.x, node.y, ally.x, ally.y)) {
+                  allyAdj++;
+                  if (ally.hp < 100) { woundedAdj++; healScore += (100 - ally.hp) * 3.5 + (UNIT_TYPES[ally.type].cost / 100); }
+                  else healScore += 18 + (UNIT_TYPES[ally.type].cost / 400);
+                }
+              }
+              if (woundedAdj === 0 && allyAdj === 0) {
+                let nearAlly = 999;
+                for (const ally of units) { if (ally.team !== TEAM.BLUE || ally.hp <= 0 || ally.id === u.id) continue; nearAlly = Math.min(nearAlly, manhattan(node.x, node.y, ally.x, ally.y) - (ally.hp < 100 ? 3 : 0)); }
+                healScore -= nearAlly * 12;
+              }
+              if (tile.terrain === TERRAIN.FACTORY && tile.owner === TEAM.BLUE) healScore -= 30;
+              if (healScore > bestScore) { bestScore = healScore; bestAction = { type: 'wait', x: node.x, y: node.y }; }
+              continue;
+            }
+            if (def.canCapture && tile.terrain.capturable && tile.owner !== TEAM.BLUE) {
+              let capScore = tile.terrain === TERRAIN.HQ ? 10000 : (tile.terrain === TERRAIN.FACTORY ? 650 : (tile.owner === TEAM.RED ? 450 : 300));
+              if (u.capturing && !moved) capScore += 250;
+              if (capScore > bestScore) { bestScore = capScore; bestAction = { type: 'capture', x: node.x, y: node.y }; }
+            }
+            if (!(def.indirect && moved)) {
+              for (const enemy of units) {
+                if (enemy.team !== TEAM.RED || enemy.hp <= 0) continue;
+                const d = manhattan(node.x, node.y, enemy.x, enemy.y);
+                if (d >= def.minRange && d <= def.maxRange) {
+                  const simA = { ...u, x: node.x, y: node.y }, deal = calcDamage(simA, enemy, false);
+                  let counter = 0; if (enemy.hp - deal > 0 && canCounter(simA, enemy)) counter = calcDamage(enemy, simA, false, enemy.hp - deal);
+                  const eVal = UNIT_TYPES[enemy.type].cost / 100, mVal = def.cost / 100;
+                  let score = (deal / 100) * eVal * 2.2 - (counter / 100) * mVal * 1.4 + (deal >= enemy.hp ? eVal * 1.8 + 80 : 0) + tile.terrain.def * 6;
+                  if (score > bestScore && deal >= 15) { bestScore = score; bestAction = { type: 'attack', x: node.x, y: node.y, target: enemy }; }
+                }
+              }
+            }
+            let posScore = tile.terrain.def * 4, nearestDist = 999;
+            if (def.canCapture) {
+              for (let y = 0; y < mapRows; y++) for (let x = 0; x < mapCols; x++) {
+                const t = grid[y][x];
+                if (t.terrain.capturable && t.owner !== TEAM.BLUE) {
+                  const occO = getUnitAt(x, y); if (occO && occO.team === TEAM.BLUE && occO.id !== u.id) continue;
+                  const d = manhattan(node.x, node.y, x, y) + (t.terrain === TERRAIN.HQ ? -3 : (t.terrain === TERRAIN.FACTORY ? -2 : 0));
+                  if (d < nearestDist) nearestDist = d;
+                }
+              }
+            }
+            if (nearestDist === 999) {
+              for (const enemy of units) {
+                if (enemy.team !== TEAM.RED || enemy.hp <= 0) continue;
+                const d = manhattan(node.x, node.y, enemy.x, enemy.y);
+                nearestDist = Math.min(nearestDist, def.indirect ? Math.abs(d - 3) : d);
+              }
+            }
+            posScore -= nearestDist * 10; if (tile.terrain === TERRAIN.FACTORY && tile.owner === TEAM.BLUE) posScore -= 25;
+            if (posScore > bestScore) { bestScore = posScore; bestAction = { type: 'wait', x: node.x, y: node.y }; }
+          }
+          if (bestAction) {
+            focusCameraOnTile(bestAction.x, bestAction.y, true);
+            if (bestAction.x !== u.x || bestAction.y !== u.y) {
+              if (u.capturing) { grid[u.y][u.x].captureHp = 20; u.capturing = false; }
+              await animateMove(u, reconstructPath(reach, bestAction.x, bestAction.y), tok);
+              if (tok !== sessionToken) return;
+            }
+            if (bestAction.type === 'capture') { await executeCapture(u); if (tok !== sessionToken || state === STATE.GAME_OVER) return; }
+            else if (bestAction.type === 'attack' && bestAction.target.hp > 0) { await executeCombat(u, bestAction.target, tok); if (tok !== sessionToken || state === STATE.GAME_OVER) return; }
+            else u.acted = true;
+            await delay(180);
+          }
+        }
+        if (tok !== sessionToken || state !== STATE.AI_TURN) return;
+        const blueFactories = [];
+        for (let y = 0; y < mapRows; y++) for (let x = 0; x < mapCols; x++)
+          if (grid[y][x].terrain === TERRAIN.FACTORY && grid[y][x].owner === TEAM.BLUE && !getUnitAt(x, y)) blueFactories.push({ x, y });
+        const blueInf = units.filter(u => u.team === TEAM.BLUE && (u.type === 'SOLDIER' || u.type === 'LANCER')).length;
+        const blueSaint = units.filter(u => u.team === TEAM.BLUE && u.type === 'SAINTESS').length;
+        const blueTotal = units.filter(u => u.team === TEAM.BLUE).length;
+        for (const fac of blueFactories) {
+          if (tok !== sessionToken) return;
+          let pick = null;
+          if (blueInf < 3 && funds[TEAM.BLUE] >= 1000) pick = 'SOLDIER';
+          else if (blueSaint === 0 && blueTotal >= 4 && funds[TEAM.BLUE] >= 5000 && Math.random() < 0.35) pick = 'SAINTESS';
+          else if (funds[TEAM.BLUE] >= 15000 && Math.random() < 0.55) pick = 'PALADIN';
+          else if (funds[TEAM.BLUE] >= 7500 && Math.random() < 0.65) pick = 'KNIGHT';
+          else if (funds[TEAM.BLUE] >= 6500 && Math.random() < 0.5) pick = 'WIZARD';
+          else if (funds[TEAM.BLUE] >= 4500 && Math.random() < 0.5) pick = 'CAVALRY';
+          else if (funds[TEAM.BLUE] >= 3000 && Math.random() < 0.6) pick = 'LANCER';
+          else if (funds[TEAM.BLUE] >= 1000) pick = 'SOLDIER';
+          if (pick) { focusCameraOnTile(fac.x, fac.y, true); produceUnit(TEAM.BLUE, pick, fac.x, fac.y); await delay(220); }
+        }
+        await delay(220); if (tok === sessionToken && state === STATE.AI_TURN) endTurn();
+      }
+
+      function produceUnit(team, typeId, x, y) {
+        const def = UNIT_TYPES[typeId]; if (!def || funds[team] < def.cost || getUnitAt(x, y)) return false;
+        funds[team] -= def.cost;
+        units.push({ id: nextUnitId++, team, type: typeId, x, y, drawX: x * TILE_SIZE, drawY: y * TILE_SIZE, hp: 100, acted: true, capturing: false });
+        SFX.select(); spawnPopup(x, y, `${def.name}雇用`, team === TEAM.RED ? '#fda4af' : '#93c5fd');
+        addLog(`🏰 ${team === TEAM.RED ? '紅蓮王国' : '蒼穹帝国'}が${def.name}を雇用`, team === TEAM.RED ? '#f87171' : '#60a5fa');
+        updateHUD(); return true;
+      }
+
+      function selectUnit(u) { SFX.select(); selectedUnit = u; reachableMap = computeReachable(u); state = STATE.UNIT_SELECTED; updateContextUI(); }
+      function openActionMenu(unit, moved) { state = STATE.ACTION_MENU; targetableTiles = getAttackableEnemies(unit, moved); updateContextUI(); }
+      function selectAttackTarget(enemyUnit) {
+        pendingAttackTarget = enemyUnit;
+        const deal = calcDamage(selectedUnit, enemyUnit, false);
+        let counter = 0, canC = false;
+        if (enemyUnit.hp - deal > 0 && canCounter(selectedUnit, enemyUnit)) { canC = true; counter = calcDamage(enemyUnit, selectedUnit, false, enemyUnit.hp - deal); }
+        el('forecastDeal').textContent = `${deal}%`; el('forecastCounter').textContent = canC ? `${counter}%` : 'なし';
+        el('forecastNote').textContent = `${UNIT_TYPES[enemyUnit.type].name}へ攻撃（${deal >= enemyUnit.hp ? '★撃破予測' : '再タップか実行で確定'}）`;
+        el('railForecastDeal').textContent = `${deal}%`; el('railForecastCounter').textContent = canC ? `${counter}%` : 'なし';
+        el('railForecastNote').textContent = deal >= enemyUnit.hp ? '★撃破予測！' : `${UNIT_TYPES[enemyUnit.type].name}へ攻撃`;
+        updateContextUI();
+      }
+      async function confirmAndExecuteAttack() {
+        if (state !== STATE.TARGET_SELECT || !selectedUnit || !pendingAttackTarget) return;
+        if (origPos && (origPos.x !== selectedUnit.x || origPos.y !== selectedUnit.y) && origPos.capturing) { grid[origPos.y][origPos.x].captureHp = 20; selectedUnit.capturing = false; }
+        await executeCombat(selectedUnit, pendingAttackTarget, sessionToken);
+      }
+      function cancelCurrentAction() {
+        if (state === STATE.ANIMATING || state === STATE.AI_TURN || state === STATE.GAME_OVER) return;
+        if (state === STATE.ACTION_MENU || state === STATE.TARGET_SELECT) {
+          SFX.cancel();
+          if (selectedUnit && origPos) { selectedUnit.x = origPos.x; selectedUnit.y = origPos.y; selectedUnit.drawX = origPos.x * TILE_SIZE; selectedUnit.drawY = origPos.y * TILE_SIZE; selectedUnit.capturing = origPos.capturing; }
+          targetableTiles = []; pendingAttackTarget = null; state = STATE.UNIT_SELECTED; updateContextUI();
+        } else if (state === STATE.UNIT_SELECTED) { SFX.cancel(); selectedUnit = null; reachableMap.clear(); state = STATE.IDLE; updateContextUI(); }
+      }
+      function focusNextUnacted() {
+        if (turn !== TEAM.RED || (state !== STATE.IDLE && state !== STATE.UNIT_SELECTED)) return;
+        const unacted = units.filter(u => u.team === TEAM.RED && u.hp > 0 && !u.acted);
+        if (unacted.length === 0) { showToast('未行動の自軍部隊はいません'); return; }
+        let idx = 0; if (selectedUnit) { const cur = unacted.findIndex(u => u.id === selectedUnit.id); idx = cur >= 0 ? (cur + 1) % unacted.length : 0; }
+        const nextU = unacted[idx]; focusCameraOnTile(nextU.x, nextU.y, true); hoverTile = { x: nextU.x, y: nextU.y }; updateInspector(nextU.x, nextU.y); selectUnit(nextU);
+      }
+
+      function openFactoryModal(x, y) {
+        SFX.select(); activeFactory = { x, y }; factoryOpenedAt = performance.now();
+        el('factoryFunds').textContent = `${funds[TEAM.RED].toLocaleString()} G`;
+        const list = el('factoryList'); list.innerHTML = '';
+        for (const typeId of UNIT_ORDER) {
+          const def = UNIT_TYPES[typeId], canAfford = funds[TEAM.RED] >= def.cost;
+          const btn = document.createElement('button'); btn.type = 'button'; btn.disabled = !canAfford; btn.className = 'btn btn-dark factory-item';
+          const mc = document.createElement('canvas'); mc.width = 56; mc.height = 56;
+          mc.style.cssText = 'width:48px;height:48px;border-radius:6px;background:#0d101b;border:1px solid #7c6442;flex-shrink:0;';
+          const mctx = mc.getContext('2d'); mctx.imageSmoothingEnabled = false;
+          const spr = getUnitSprite(typeId, TEAM.RED);
+          if (spr) mctx.drawImage(spr, 0, 0, 56, 56);
+          const info = document.createElement('div'); info.style.cssText = 'flex:1;min-width:0;';
+          info.innerHTML = `<div style="display:flex;justify-content:space-between;font-weight:900;font-size:13px;"><span>${def.name}</span><span class="mono" style="color:${canAfford ? '#fcd34d' : '#f87171'};">${def.cost.toLocaleString()}G</span></div>
+            <div class="mono" style="font-size:11px;color:#d6cfc2;margin-top:2px;">移動${def.move} / 射程${def.minRange === def.maxRange ? def.minRange : def.minRange + '-' + def.maxRange}</div>
+            <div style="font-size:10px;color:#b8a88a;margin-top:1px;">${def.trait}</div>`;
+          btn.appendChild(mc); btn.appendChild(info);
+          btn.addEventListener('click', (ev) => {
+            ev.stopPropagation(); if (performance.now() - factoryOpenedAt < 350 || !activeFactory) return;
+            if (produceUnit(TEAM.RED, typeId, activeFactory.x, activeFactory.y)) { el('factoryModal').classList.add('hidden'); activeFactory = null; }
+          });
+          list.appendChild(btn);
+        }
+        el('factoryModal').classList.remove('hidden');
+      }
+
+      async function handleTileTap(clientX, clientY) {
+        SFX.init();
+        if (turn !== TEAM.RED || state === STATE.ANIMATING || state === STATE.AI_TURN || state === STATE.GAME_OVER) return;
+        const tilePos = screenToTile(clientX, clientY); if (!tilePos) return;
+        const { x, y } = tilePos; hoverTile = { x, y }; updateInspector(x, y);
+        if (state === STATE.IDLE) {
+          const u = getUnitAt(x, y);
+          if (u && u.team === TEAM.RED && !u.acted) selectUnit(u);
+          else if (!u && grid[y][x].terrain === TERRAIN.FACTORY && grid[y][x].owner === TEAM.RED) openFactoryModal(x, y);
+          return;
+        }
+        if (state === STATE.UNIT_SELECTED) {
+          const occ = getUnitAt(x, y);
+          if (occ && occ.team === TEAM.RED && !occ.acted && occ.id !== selectedUnit.id) { selectUnit(occ); return; }
+          if (reachableMap.has(`${x},${y}`) && (!occ || occ.id === selectedUnit.id)) {
+            const moved = (x !== selectedUnit.x || y !== selectedUnit.y);
+            origPos = { x: selectedUnit.x, y: selectedUnit.y, capturing: selectedUnit.capturing };
+            state = STATE.ANIMATING; updateContextUI();
+            const tok = sessionToken; await animateMove(selectedUnit, reconstructPath(reachableMap, x, y), tok);
+            if (tok !== sessionToken) return; openActionMenu(selectedUnit, moved);
+          } else cancelCurrentAction();
+          return;
+        }
+        if (state === STATE.TARGET_SELECT) {
+          const target = targetableTiles.find(tt => tt.x === x && tt.y === y);
+          if (target && selectedUnit) {
+            if (pendingAttackTarget && pendingAttackTarget.id === target.unit.id) await confirmAndExecuteAttack();
+            else { SFX.cursor(); selectAttackTarget(target.unit); }
+          } else cancelCurrentAction();
+        }
+      }
+
+      function drawTile2D(c, tile, px, py) {
+        const img = getTerrainSprite(tile);
+        if (img) c.drawImage(img, px, py, TILE_SIZE, TILE_SIZE);
+        if (tile.terrain.capturable && tile.captureHp < 20) {
+          pxRect(c, px + 8, py + 3, TILE_SIZE - 16, 7, '#0f172a');
+          pxRect(c, px + 9, py + 4, Math.max(2, Math.floor(((TILE_SIZE - 18) * (20 - tile.captureHp)) / 20)), 5, '#fbbf24');
+        }
+        c.strokeStyle = 'rgba(15, 23, 42, 0.28)';
+        c.lineWidth = 1;
+        c.strokeRect(px + 0.5, py + 0.5, TILE_SIZE - 1, TILE_SIZE - 1);
+      }
+
+      function drawMinimapTo(targetCtx, mw, mh) {
+        const tw = mw / mapCols, th = mh / mapRows;
+        targetCtx.imageSmoothingEnabled = false; targetCtx.clearRect(0, 0, mw, mh);
+        for (let y = 0; y < mapRows; y++) for (let x = 0; x < mapCols; x++) {
+          const t = grid[y][x];
+          if (t.terrain === TERRAIN.RIVER) targetCtx.fillStyle = '#0369a1';
+          else if (t.terrain === TERRAIN.BRIDGE || t.terrain === TERRAIN.ROAD) targetCtx.fillStyle = '#a3998b';
+          else if (t.terrain === TERRAIN.FOREST) targetCtx.fillStyle = '#225434';
+          else if (t.terrain === TERRAIN.MOUNTAIN) targetCtx.fillStyle = '#6b625c';
+          else if (t.owner === TEAM.RED) targetCtx.fillStyle = '#dc2626';
+          else if (t.owner === TEAM.BLUE) targetCtx.fillStyle = '#2563eb';
+          else if (t.terrain.capturable) targetCtx.fillStyle = '#e7e0d2';
+          else targetCtx.fillStyle = '#5a8f35';
+          targetCtx.fillRect(x * tw, y * th, Math.ceil(tw), Math.ceil(th));
+        }
+        for (const u of units) {
+          if (u.hp <= 0) continue;
+          targetCtx.fillStyle = u.team === TEAM.RED ? '#fecaca' : '#bfdbfe';
+          targetCtx.fillRect(u.x * tw + 1, u.y * th + 1, Math.max(3, tw - 2), Math.max(3, th - 2));
+        }
+        targetCtx.strokeStyle = '#fcd34d'; targetCtx.lineWidth = 2;
+        targetCtx.strokeRect((camera.x / TILE_SIZE) * tw, (camera.y / TILE_SIZE) * th, (viewW / camera.zoom / TILE_SIZE) * tw, (viewH / camera.zoom / TILE_SIZE) * th);
+      }
+
+      function render(now) {
+        animTime = now * 0.001; const dt = 0.016, panSpd = (480 / camera.zoom) * dt;
+        if (keysPressed.has('arrowleft') || keysPressed.has('a')) camera.x -= panSpd;
+        if (keysPressed.has('arrowright') || keysPressed.has('d')) camera.x += panSpd;
+        if (keysPressed.has('arrowup') || keysPressed.has('w')) camera.y -= panSpd;
+        if (keysPressed.has('arrowdown') || keysPressed.has('s')) camera.y += panSpd;
+        if (camera.isFollowing) {
+          camera.x += (camera.targetX - camera.x) * 0.14; camera.y += (camera.targetY - camera.y) * 0.14;
+          if (Math.hypot(camera.targetX - camera.x, camera.targetY - camera.y) < 2) camera.isFollowing = false;
+        }
+        clampCamera();
+
+        ctx.fillStyle = '#0b0d14'; ctx.fillRect(0, 0, viewW, viewH);
+        ctx.save(); ctx.imageSmoothingEnabled = false;
+        if (shakeTime > 0) { shakeTime = Math.max(0, shakeTime - dt); ctx.translate((Math.random() - 0.5) * shakeTime * 22, (Math.random() - 0.5) * shakeTime * 22); }
+        ctx.scale(camera.zoom, camera.zoom); ctx.translate(-camera.x, -camera.y);
+
+        for (let y = 0; y < mapRows; y++) for (let x = 0; x < mapCols; x++) drawTile2D(ctx, grid[y][x], x * TILE_SIZE, y * TILE_SIZE);
+
+        const auraUnit = (selectedUnit && UNIT_TYPES[selectedUnit.type].healer)
+          ? selectedUnit
+          : (state === STATE.IDLE ? (() => { const hu = getUnitAt(hoverTile.x, hoverTile.y); return (hu && UNIT_TYPES[hu.type].healer) ? hu : null; })() : null);
+        if (auraUnit) {
+          const gp = 0.22 + Math.sin(animTime * 4) * 0.07;
+          for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+            if (dx === 0 && dy === 0) continue;
+            const ax = auraUnit.x + dx, ay = auraUnit.y + dy;
+            if (ax < 0 || ax >= mapCols || ay < 0 || ay >= mapRows) continue;
+            ctx.fillStyle = `rgba(253, 224, 71, ${gp})`; ctx.fillRect(ax * TILE_SIZE + 3, ay * TILE_SIZE + 3, TILE_SIZE - 6, TILE_SIZE - 6);
+            ctx.strokeStyle = 'rgba(254, 240, 138, 0.85)'; ctx.lineWidth = 2; ctx.strokeRect(ax * TILE_SIZE + 4, ay * TILE_SIZE + 4, TILE_SIZE - 8, TILE_SIZE - 8);
+          }
+        }
+        if (state === STATE.UNIT_SELECTED && reachableMap.size > 0) {
+          const pulse = 0.28 + Math.sin(animTime * 5) * 0.08;
+          for (const node of reachableMap.values()) {
+            ctx.fillStyle = `rgba(56, 189, 248, ${pulse})`; ctx.fillRect(node.x * TILE_SIZE + 2, node.y * TILE_SIZE + 2, TILE_SIZE - 4, TILE_SIZE - 4);
+            ctx.strokeStyle = 'rgba(224, 242, 254, 0.9)'; ctx.lineWidth = 2.5; ctx.strokeRect(node.x * TILE_SIZE + 3, node.y * TILE_SIZE + 3, TILE_SIZE - 6, TILE_SIZE - 6);
+          }
+        }
+        if (state === STATE.TARGET_SELECT && targetableTiles.length > 0) {
+          const pulse = 0.36 + Math.sin(animTime * 8) * 0.14;
+          for (const t of targetableTiles) {
+            const isSel = pendingAttackTarget && pendingAttackTarget.id === t.unit.id;
+            ctx.fillStyle = isSel ? `rgba(239, 68, 68, ${pulse + 0.18})` : `rgba(244, 63, 94, ${pulse})`;
+            ctx.fillRect(t.x * TILE_SIZE + 2, t.y * TILE_SIZE + 2, TILE_SIZE - 4, TILE_SIZE - 4);
+            ctx.strokeStyle = isSel ? '#ffffff' : '#fcd34d'; ctx.lineWidth = isSel ? 4.5 : 3;
+            ctx.strokeRect(t.x * TILE_SIZE + 3, t.y * TILE_SIZE + 3, TILE_SIZE - 6, TILE_SIZE - 6);
+          }
+        }
+        for (const u of units) {
+          if (u.hp <= 0) continue;
+          const pal = getTeamBadgePalette(u.team);
+          const bob = u.acted ? 0 : Math.floor(Math.sin(animTime * 4 + u.id) * 1.5);
+          ctx.strokeStyle = u.acted ? pal.ring : '#fcd34d'; ctx.lineWidth = u.acted ? 2.5 : 2; ctx.fillStyle = pal.bg;
+          ctx.beginPath(); ctx.ellipse(u.drawX + TILE_SIZE / 2, u.drawY + 58, 25, 8, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          const spr = getUnitSprite(u.type, u.team);
+          if (spr) ctx.drawImage(spr, Math.floor(u.drawX + 4), Math.floor(u.drawY + 4 + bob), 64, 64);
+          if (u.acted) {
+            pxRect(ctx, u.drawX + 4, u.drawY + 4, 20, 20, '#0f172a'); pxRect(ctx, u.drawX + 6, u.drawY + 6, 16, 16, pal.dark);
+            ctx.fillStyle = '#fcd34d'; ctx.font = 'bold 13px monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('✓', u.drawX + 14, u.drawY + 14.5);
+          }
+          if (u.capturing && Math.floor(animTime * 4) % 2 === 0) {
+            pxRect(ctx, u.drawX + TILE_SIZE - 23, u.drawY + 4, 19, 19, '#fbbf24');
+            ctx.fillStyle = '#0f172a'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('⚑', u.drawX + TILE_SIZE - 13.5, u.drawY + 14);
+          }
+          const dHp = dispHp(u.hp);
+          pxRect(ctx, u.drawX + TILE_SIZE - 26, u.drawY + TILE_SIZE - 22, 22, 18, '#0f172a'); pxRect(ctx, u.drawX + TILE_SIZE - 25, u.drawY + TILE_SIZE - 21, 20, 16, pal.dark);
+          ctx.fillStyle = dHp <= 3 ? '#fb7185' : (dHp < 10 ? '#fcd34d' : '#ffffff'); ctx.font = 'bold 12px monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText(String(dHp), u.drawX + TILE_SIZE - 15, u.drawY + TILE_SIZE - 12.5);
+        }
+        if (state !== STATE.AI_TURN && state !== STATE.GAME_OVER) {
+          const cx = hoverTile.x * TILE_SIZE, cy = hoverTile.y * TILE_SIZE, len = 16;
+          ctx.strokeStyle = '#fcd34d'; ctx.lineWidth = 3.5; ctx.beginPath();
+          ctx.moveTo(cx + 3, cy + len); ctx.lineTo(cx + 3, cy + 3); ctx.lineTo(cx + len, cy + 3);
+          ctx.moveTo(cx + TILE_SIZE - len, cy + 3); ctx.lineTo(cx + TILE_SIZE - 3, cy + 3); ctx.lineTo(cx + TILE_SIZE - 3, cy + len);
+          ctx.moveTo(cx + TILE_SIZE - 3, cy + TILE_SIZE - len); ctx.lineTo(cx + TILE_SIZE - 3, cy + TILE_SIZE - 3); ctx.lineTo(cx + TILE_SIZE - len, cy + TILE_SIZE - 3);
+          ctx.moveTo(cx + len, cy + TILE_SIZE - 3); ctx.lineTo(cx + 3, cy + TILE_SIZE - 3); ctx.lineTo(cx + 3, cy + TILE_SIZE - len);
+          ctx.stroke();
+        }
+        for (let i = effects.length - 1; i >= 0; i--) {
+          const ef = effects[i]; ef.t += dt; if (ef.t >= ef.dur) { effects.splice(i, 1); continue; }
+          const pr = ef.t / ef.dur;
+          if (ef.type === 'projectile') {
+            const px = ef.x1 + (ef.x2 - ef.x1) * pr, py = ef.y1 + (ef.y2 - ef.y1) * pr + (ef.weapon === 'magic' ? Math.sin(pr * Math.PI) * -58 : 0);
+            if (ef.weapon === 'magic') { pxRect(ctx, px - 7, py - 7, 14, 14, ef.team === TEAM.RED ? '#fb923c' : '#38bdf8'); pxRect(ctx, px - 4, py - 4, 8, 8, '#ffffff'); }
+            else pxRect(ctx, px - 5, py - 5, 10, 10, '#f8fafc');
+          } else if (ef.type === 'hitflash') { ctx.fillStyle = `rgba(255, 255, 255, ${1 - pr})`; ctx.fillRect(ef.x * TILE_SIZE + 2, ef.y * TILE_SIZE + 2, TILE_SIZE - 4, TILE_SIZE - 4); }
+          else if (ef.type === 'healcross') {
+            ctx.globalAlpha = 1 - pr; const cx = ef.x * TILE_SIZE + TILE_SIZE / 2, cy = ef.y * TILE_SIZE + TILE_SIZE / 2 - pr * 16;
+            pxRect(ctx, cx - 3, cy - 12, 6, 24, '#fef08a'); pxRect(ctx, cx - 12, cy - 3, 24, 6, '#fef08a');
+            pxRect(ctx, cx - 2, cy - 9, 4, 18, '#ffffff'); pxRect(ctx, cx - 9, cy - 2, 18, 4, '#ffffff'); ctx.globalAlpha = 1;
+          } else if (ef.type === 'particle') { ef.x += ef.vx * dt; ef.y += ef.vy * dt; ctx.globalAlpha = 1 - pr; pxRect(ctx, ef.x, ef.y, ef.size, ef.size, ef.color); ctx.globalAlpha = 1; }
+          else if (ef.type === 'popup') { ctx.globalAlpha = 1 - pr * 0.7; ctx.font = 'bold 20px monospace'; ctx.textAlign = 'center'; ctx.fillStyle = '#0f172a'; ctx.fillText(ef.text, ef.x + 2, ef.y - pr * 32 + 2); ctx.fillStyle = ef.color; ctx.fillText(ef.text, ef.x, ef.y - pr * 32); ctx.globalAlpha = 1; }
+        }
+        ctx.restore();
+        if (!el('minimapWrap').classList.contains('hidden')) drawMinimapTo(mmCtx, minimapCanvas.width, minimapCanvas.height);
+        if (document.body.classList.contains('layout-landscape')) drawMinimapTo(railMmCtx, railMinimapCanvas.width, railMinimapCanvas.height);
+        requestAnimationFrame(render);
+      }
+
+      canvas.addEventListener('pointerdown', (e) => {
+        if (e.button === 2) return;
+        activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+        camera.isFollowing = false;
+        if (activePointers.size === 1) { gestureMode = 'pan'; dragMoved = false; dragStart = { x: e.clientX, y: e.clientY, camX: camera.x, camY: camera.y }; }
+        else if (activePointers.size === 2) {
+          gestureMode = 'pinch'; dragMoved = true;
+          const pts = Array.from(activePointers.values()), rect = canvas.getBoundingClientRect();
+          const midX = (pts[0].x + pts[1].x) / 2 - rect.left, midY = (pts[0].y + pts[1].y) / 2 - rect.top;
+          pinchStart = { dist: Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y) || 1, zoom: camera.zoom, worldX: camera.x + midX / camera.zoom, worldY: camera.y + midY / camera.zoom };
+        }
+      });
+      canvas.addEventListener('pointermove', (e) => {
+        if (activePointers.has(e.pointerId)) activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (gestureMode === 'pinch' && activePointers.size >= 2) {
+          const pts = Array.from(activePointers.values()), dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y) || 1, rect = canvas.getBoundingClientRect();
+          const midX = (pts[0].x + pts[1].x) / 2 - rect.left, midY = (pts[0].y + pts[1].y) / 2 - rect.top;
+          const nextZ = Math.max(getMinZoom(), Math.min(1.65, pinchStart.zoom * (dist / pinchStart.dist)));
+          camera.zoom = nextZ; camera.x = pinchStart.worldX - midX / nextZ; camera.y = pinchStart.worldY - midY / nextZ; clampCamera(); return;
+        }
+        if (gestureMode === 'pan' && activePointers.size === 1) {
+          const dx = e.clientX - dragStart.x, dy = e.clientY - dragStart.y;
+          if (Math.hypot(dx, dy) >= 10) { dragMoved = true; camera.x = dragStart.camX - dx / camera.zoom; camera.y = dragStart.camY - dy / camera.zoom; clampCamera(); }
+          return;
+        }
+        if (e.pointerType === 'mouse') { const t = screenToTile(e.clientX, e.clientY); if (t && (t.x !== hoverTile.x || t.y !== hoverTile.y)) { hoverTile = t; updateInspector(t.x, t.y); } }
+      });
+      async function handlePointerEnd(e) {
+        if (e.button === 2) return; e.stopPropagation();
+        try { canvas.releasePointerCapture(e.pointerId); } catch (_) {}
+        activePointers.delete(e.pointerId);
+        if (activePointers.size === 0) { const wasTap = (gestureMode === 'pan' && !dragMoved); gestureMode = 'none'; dragMoved = false; if (wasTap) await handleTileTap(e.clientX, e.clientY); }
+        else if (activePointers.size === 1 && gestureMode === 'pinch') { const pt = Array.from(activePointers.values())[0]; gestureMode = 'pan'; dragMoved = true; dragStart = { x: pt.x, y: pt.y, camX: camera.x, camY: camera.y }; }
+      }
+      canvas.addEventListener('pointerup', handlePointerEnd); canvas.addEventListener('pointercancel', handlePointerEnd);
+      canvas.addEventListener('wheel', (e) => { e.preventDefault(); const rect = canvas.getBoundingClientRect(); setZoom(camera.zoom * (e.deltaY < 0 ? 1.12 : 0.89), e.clientX - rect.left, e.clientY - rect.top); }, { passive: false });
+      canvas.addEventListener('contextmenu', (e) => { e.preventDefault(); cancelCurrentAction(); });
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') { el('menuModal').classList.add('hidden'); el('saveLoadModal').classList.add('hidden'); el('factoryModal').classList.add('hidden'); el('helpModal').classList.add('hidden'); cancelCurrentAction(); }
+        if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','w','a','s','d','W','A','S','D'].includes(e.key)) { keysPressed.add(e.key.toLowerCase()); camera.isFollowing = false; }
+      });
+      window.addEventListener('keyup', (e) => keysPressed.delete(e.key.toLowerCase()));
+      minimapCanvas.addEventListener('click', (e) => { const r = minimapCanvas.getBoundingClientRect(); focusCameraOnTile(((e.clientX - r.left) / r.width) * mapCols - 0.5, ((e.clientY - r.top) / r.height) * mapRows - 0.5, true); });
+      let railMmDrag = false;
+      function jumpRailMm(e) { const r = railMinimapCanvas.getBoundingClientRect(); focusCameraOnTile(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * mapCols - 0.5, Math.max(0, Math.min(1, (e.clientY - r.top) / r.height)) * mapRows - 0.5, false); }
+      railMinimapCanvas.addEventListener('pointerdown', (e) => { railMmDrag = true; try { railMinimapCanvas.setPointerCapture(e.pointerId); } catch (_) {} jumpRailMm(e); });
+      railMinimapCanvas.addEventListener('pointermove', (e) => { if (railMmDrag) jumpRailMm(e); });
+      railMinimapCanvas.addEventListener('pointerup', (e) => { railMmDrag = false; try { railMinimapCanvas.releasePointerCapture(e.pointerId); } catch (_) {} });
+      railMinimapCanvas.addEventListener('pointercancel', () => { railMmDrag = false; });
+
+      function onAttackClick() { if (state !== STATE.ACTION_MENU || targetableTiles.length === 0) return; SFX.select(); state = STATE.TARGET_SELECT; selectAttackTarget(targetableTiles[0].unit); }
+      async function onCaptureClick() {
+        if (state !== STATE.ACTION_MENU || !selectedUnit) return;
+        if (origPos && (origPos.x !== selectedUnit.x || origPos.y !== selectedUnit.y) && origPos.capturing) grid[origPos.y][origPos.x].captureHp = 20;
+        await executeCapture(selectedUnit); if (state !== STATE.GAME_OVER) { state = STATE.IDLE; updateContextUI(); }
+      }
+      function onWaitClick() {
+        if (state !== STATE.ACTION_MENU || !selectedUnit) return; SFX.select();
+        if (origPos && (origPos.x !== selectedUnit.x || origPos.y !== selectedUnit.y) && origPos.capturing) { grid[origPos.y][origPos.x].captureHp = 20; selectedUnit.capturing = false; }
+        selectedUnit.acted = true; selectedUnit = null; origPos = null; reachableMap.clear(); targetableTiles = []; state = STATE.IDLE; updateHUD(); updateContextUI();
+      }
+      function onEndTurnClick() {
+        if (turn !== TEAM.RED || state === STATE.ANIMATING || state === STATE.GAME_OVER) return;
+        const unacted = units.filter(u => u.team === TEAM.RED && u.hp > 0 && !u.acted).length;
+        if (unacted > 0) openConfirm('ターン終了の確認', `未行動の自軍部隊が ${unacted} 隊います。ターンを終了しますか？`, () => { SFX.select(); endTurn(); });
+        else { SFX.select(); endTurn(); }
+      }
+
+      el('btnAttack').addEventListener('click', onAttackClick); el('railBtnAttack').addEventListener('click', onAttackClick);
+      el('btnConfirmAttack').addEventListener('click', confirmAndExecuteAttack); el('railBtnConfirmAttack').addEventListener('click', confirmAndExecuteAttack);
+      el('btnCancelAttack').addEventListener('click', cancelCurrentAction); el('btnCapture').addEventListener('click', onCaptureClick);
+      el('railBtnCapture').addEventListener('click', onCaptureClick); el('btnWait').addEventListener('click', onWaitClick);
+      el('railBtnWait').addEventListener('click', onWaitClick); el('btnCancel').addEventListener('click', cancelCurrentAction);
+      el('railBtnCancel').addEventListener('click', cancelCurrentAction); el('cancelSelectBtn').addEventListener('click', cancelCurrentAction);
+      el('nextUnitBtn').addEventListener('click', focusNextUnacted); el('railNextUnitBtn').addEventListener('click', focusNextUnacted);
+      el('endTurnBtn').addEventListener('click', onEndTurnClick); el('railEndTurnBtn').addEventListener('click', onEndTurnClick);
+      el('zoomInBtn').addEventListener('click', () => setZoom(camera.zoom * 1.18)); el('zoomOutBtn').addEventListener('click', () => setZoom(camera.zoom * 0.85));
+      el('fitMapBtn').addEventListener('click', () => { SFX.cursor(); fitMapToView(); }); el('railZoomInBtn').addEventListener('click', () => setZoom(camera.zoom * 1.18));
+      el('railZoomOutBtn').addEventListener('click', () => setZoom(camera.zoom * 0.85)); el('railFitBtn').addEventListener('click', () => { SFX.cursor(); fitMapToView(); });
+      el('minimapToggleBtn').addEventListener('click', () => { SFX.cursor(); el('minimapWrap').classList.toggle('hidden'); });
+      el('fsBtnHdr').addEventListener('click', toggleFullscreen); el('fsBtnRail').addEventListener('click', toggleFullscreen); el('fsBtnMenu').addEventListener('click', toggleFullscreen);
+      el('layoutModeBtn').addEventListener('click', () => { SFX.cursor(); const o = ['auto', 'portrait', 'landscape']; layoutMode = o[(o.indexOf(layoutMode) + 1) % o.length]; applyLayoutMode(); });
+      document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) immersiveFallback = false; updateFullscreenButtons(); resizeViewport(); });
+      document.addEventListener('webkitfullscreenchange', () => { if (!document.webkitFullscreenElement) immersiveFallback = false; updateFullscreenButtons(); resizeViewport(); });
+      el('confirmCancelBtn').addEventListener('click', () => { SFX.cancel(); confirmCallback = null; el('confirmModal').classList.add('hidden'); });
+      el('confirmOkBtn').addEventListener('click', () => { SFX.select(); const cb = confirmCallback; confirmCallback = null; el('confirmModal').classList.add('hidden'); if (cb) cb(); });
+      el('factoryModal').addEventListener('click', (ev) => { if (ev.target === el('factoryModal') && performance.now() - factoryOpenedAt >= 350) { SFX.cancel(); el('factoryModal').classList.add('hidden'); activeFactory = null; } });
+      el('closeFactoryBtn').addEventListener('click', (ev) => { ev.stopPropagation(); SFX.cancel(); el('factoryModal').classList.add('hidden'); activeFactory = null; });
+      el('menuBtn').addEventListener('click', () => { SFX.select(); el('menuModal').classList.remove('hidden'); }); el('railMenuBtn').addEventListener('click', () => { SFX.select(); el('menuModal').classList.remove('hidden'); });
+      el('closeMenuBtn').addEventListener('click', () => { SFX.cancel(); el('menuModal').classList.add('hidden'); }); el('menuModal').addEventListener('click', (ev) => { if (ev.target === el('menuModal')) { SFX.cancel(); el('menuModal').classList.add('hidden'); } });
+      el('openSaveLoadBtn').addEventListener('click', () => { SFX.select(); renderSaveSlots(); el('saveLoadModal').classList.remove('hidden'); });
+      el('closeSaveLoadBtn').addEventListener('click', () => { SFX.cancel(); el('saveLoadModal').classList.add('hidden'); }); el('saveLoadModal').addEventListener('click', (ev) => { if (ev.target === el('saveLoadModal')) { SFX.cancel(); el('saveLoadModal').classList.add('hidden'); } });
+      el('openHelpBtn').addEventListener('click', () => { SFX.select(); el('helpModal').classList.remove('hidden'); });
+      el('closeHelpBtn').addEventListener('click', () => { SFX.cancel(); el('helpModal').classList.add('hidden'); }); el('helpModal').addEventListener('click', (ev) => { if (ev.target === el('helpModal')) { SFX.cancel(); el('helpModal').classList.add('hidden'); } });
+      el('exportJsonBtn').addEventListener('click', () => { const b = el('jsonBackupArea'); b.value = JSON.stringify(buildSavePayload()); b.select(); try { document.execCommand('copy'); showToast('セーブJSONをコピーしました'); } catch (_) { showToast('JSONを書き出しました'); } });
+      el('importJsonBtn').addEventListener('click', () => { const raw = el('jsonBackupArea').value.trim(); if (!raw) { showToast('JSONテキストを貼り付けてください'); return; } try { if (applySavePayload(JSON.parse(raw))) { el('saveLoadModal').classList.add('hidden'); el('menuModal').classList.add('hidden'); } } catch (_) { showToast('JSONの形式が正しくありません'); } });
+      el('mapSelect').addEventListener('change', (e) => { el('menuModal').classList.add('hidden'); SFX.select(); loadMap(parseInt(e.target.value, 10)); });
+      el('resetBtn').addEventListener('click', () => openConfirm('リセット確認', '現在の戦場を最初からやり直しますか？', () => { el('menuModal').classList.add('hidden'); SFX.select(); loadMap(currentMapIndex); }));
+      el('replayBtn').addEventListener('click', () => { SFX.select(); loadMap(currentMapIndex); });
+      el('nextMapBtn').addEventListener('click', () => { SFX.select(); const n = (currentMapIndex + 1) % MAPS.length; el('mapSelect').value = String(n); loadMap(n); });
+      el('speedBtn').addEventListener('click', (e) => { aiSpeed = aiSpeed === 1 ? 2 : 1; e.target.textContent = `⚡ AI速度: ${aiSpeed}x`; SFX.cursor(); });
+      function toggleMute() { SFX.muted = !SFX.muted; el('muteBtn').textContent = SFX.muted ? '♪ 効果音: OFF' : '♪ 効果音: ON'; el('railMuteBtn').textContent = SFX.muted ? '🔇' : '♪'; }
+      el('muteBtn').addEventListener('click', toggleMute); el('railMuteBtn').addEventListener('click', toggleMute);
+      window.addEventListener('resize', applyLayoutMode); window.addEventListener('orientationchange', () => setTimeout(applyLayoutMode, 120));
+      if (typeof ResizeObserver === 'function') new ResizeObserver(() => resizeViewport()).observe(stageEl);
+
+      if (window.innerWidth >= 1024) el('minimapWrap').classList.remove('hidden');
+      applyLayoutMode(); updateFullscreenButtons(); loadMap(0); requestAnimationFrame(render);
+    } catch (err) {
+      showFatalError(err && err.stack ? err.stack : String(err));
+    }
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
+</script>
+</body>
+</html>
