@@ -1,4 +1,4 @@
-{
+window.registerMedievalMap({
   "id": "map06_grand_continent",
   "name": "蒼紅大戦の荒野",
   "label": "MAP 6 [広範囲]: 蒼紅大戦の荒野 (24×16)",
@@ -145,4 +145,4 @@
       "y": 8
     }
   ]
-}
+});

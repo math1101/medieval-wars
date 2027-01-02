@@ -1,4 +1,4 @@
-{
+window.registerMedievalMap({
   "id": "map02_dragon_fang",
   "name": "竜牙の山砦",
   "label": "MAP 2: 竜牙の山砦 (16×12)",
@@ -93,4 +93,4 @@
       "y": 3
     }
   ]
-}
+});

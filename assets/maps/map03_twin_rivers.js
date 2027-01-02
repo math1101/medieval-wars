@@ -1,4 +1,4 @@
-{
+window.registerMedievalMap({
   "id": "map03_twin_rivers",
   "name": "双河の群島",
   "label": "MAP 3: 双河の群島 (18×12)",
@@ -93,4 +93,4 @@
       "y": 3
     }
   ]
-}
+});

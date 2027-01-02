@@ -1,4 +1,4 @@
-{
+window.registerMedievalMap({
   "id": "map04_beginner_meadow",
   "name": "王都の訓練平原",
   "label": "MAP 4 [初心者]: 王都の訓練平原 (12×10)",
@@ -67,4 +67,4 @@
       "y": 4
     }
   ]
-}
+});

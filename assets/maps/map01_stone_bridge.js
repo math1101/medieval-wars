@@ -1,4 +1,4 @@
-{
+window.registerMedievalMap({
   "id": "map01_stone_bridge",
   "name": "国境の石橋",
   "label": "MAP 1: 国境の石橋 (16×12)",
@@ -93,4 +93,4 @@
       "y": 3
     }
   ]
-}
+});

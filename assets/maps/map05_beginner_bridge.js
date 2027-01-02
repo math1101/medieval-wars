@@ -1,4 +1,4 @@
-{
+window.registerMedievalMap({
   "id": "map05_beginner_bridge",
   "name": "銀流の双橋",
   "label": "MAP 5 [初心者]: 銀流の双橋 (14×10)",
@@ -79,4 +79,4 @@
       "y": 3
     }
   ]
-}
+});

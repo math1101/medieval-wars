@@ -421,22 +421,33 @@
     WIZARD:   { SOLDIER: 90,  LANCER: 85, SAINTESS: 90,  CAVALRY: 80,  KNIGHT: 75, PALADIN: 60, WIZARD: 75 }
   };
 
-  // マップデータは ./assets/maps/index.json から動的に読み込みます
+  // マップデータは ./assets/maps/manifest.js 経由で読み込みます（file:/// 直開き・HTTP両対応）
   let MAPS = [];
 
+  function loadScript(src) {
+    return new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = src;
+      s.onload = () => resolve();
+      s.onerror = () => reject(new Error(`マップファイルを読み込めませんでした: ${src}`));
+      document.head.appendChild(s);
+    });
+  }
+
   async function preloadMaps() {
-    const idxRes = await fetch('./assets/maps/index.json');
-    if (!idxRes.ok) throw new Error('マップ一覧 (./assets/maps/index.json) を読み込めませんでした');
-    const idxList = await idxRes.json();
-    const loaded = [];
-    for (const meta of idxList) {
-      const mRes = await fetch(`./assets/maps/${meta.file}`);
-      if (!mRes.ok) throw new Error(`マップファイル (./assets/maps/${meta.file}) を読み込めませんでした`);
-      const mData = await mRes.json();
-      mData.label = meta.label || mData.label || mData.name;
-      loaded.push(mData);
+    MAPS = [];
+    window.MEDIEVAL_MAP_FILES = null;
+    window.registerMedievalMap = (mapData) => {
+      if (mapData) MAPS.push(mapData);
+    };
+    await loadScript('./assets/maps/manifest.js');
+    const files = Array.isArray(window.MEDIEVAL_MAP_FILES) ? window.MEDIEVAL_MAP_FILES : [];
+    if (files.length === 0) {
+      throw new Error('マップ一覧 (./assets/maps/manifest.js) が空または読み込めませんでした');
     }
-    MAPS = loaded;
+    for (const file of files) {
+      await loadScript(`./assets/maps/${file}`);
+    }
   }
 
   // =========================================================================
